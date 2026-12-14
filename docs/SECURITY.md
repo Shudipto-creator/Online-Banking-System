@@ -14,6 +14,8 @@
 - Append-only ledger and audit-log database triggers, hash-chained audit events and account-to-ledger reconciliation.
 - Exact CORS allowlist and baseline security response headers.
 - Customer scoped statement imports, 5 MiB upload limit, 20,000 row limit, strict UTF 8 parsing, date and decimal validation, duplicate file hash protection, and statement queries filtered by the authenticated user.
+- Optional local FINN AI with a local hostname allowlist, bounded customer context, masked account numbers, customer owned conversation history, bounded prompts and no model tool calls.
+- Assistant status and chat routes require an authenticated customer session. Conversation reads are filtered by conversation ID and user ID.
 - Production configuration rejects example or development secrets, debug mode, missing Firebase project ID, non-HTTPS frontend origins, wildcard or local CORS origins, and uses PostgreSQL TLS.
 
 ## Known gaps and deployment blockers
@@ -31,9 +33,11 @@ This project is a course prototype. It is not ready to handle real customer fund
 - Security requirements for browser caching, CSP, dependency scans, software bill of materials and deployment provenance.
 - Privacy policy, retention/deletion controls, consent, legal review and accessibility review.
 - A formal privacy and retention design for customer uploaded statements. The current course implementation stores normalized transaction values in PostgreSQL and does not retain the raw uploaded file, but it has not undergone a privacy impact assessment or independent security review.
+- The local model can still produce incorrect or unsafe natural language despite the read only API design. System prompts are not a security boundary by themselves. The API exposes no action tools, and independent model safety evaluation has not been performed.
+- Assistant conversation text is stored in PostgreSQL as ordinary application data. Database access, backups and retention policies must protect it like other customer information.
 
 ## Secrets and workload identity
 
 The backend uses Google Application Default Credentials through Firebase Admin SDK. Local developers should authenticate with `gcloud auth application-default login`. On Google Cloud, attach a dedicated least-privileged service account to the runtime. For supported external workloads, use Workload Identity Federation. Avoid user-managed service-account private keys. Do not store credentials in PostgreSQL, frontend bundles, source control, container images, or application logs. `GOOGLE_APPLICATION_CREDENTIALS` should be used only for an ADC credential configuration when required, such as an external-account federation configuration, not as a routine service-account-key path.
 
-Never commit `.env`, Firebase service-account private keys, database passwords, real account data, real customer information or real customer statements. The statement importer is for synthetic demonstration files only. The CI secret is a disposable test value only.
+Never commit `.env`, Firebase service-account private keys, database passwords, real account data, real customer information, real customer statements or assistant conversation exports. The statement importer is for synthetic demonstration files only. The CI secret is a disposable test value only.
