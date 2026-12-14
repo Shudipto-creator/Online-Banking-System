@@ -344,6 +344,8 @@ async def import_statement(
             "status": "duplicate_file",
             "message": "This exact file was already imported. No rows were added again.",
             "bill_code": existing.bill_code,
+            "currency": existing.currency,
+            "currency_inferred": bool(existing.audit_metadata.get("currency", {}).get("inferred", True)),
             "document_type": "bank_statement",
             "audit": existing.audit_metadata,
             "transaction_count": existing.row_count,
