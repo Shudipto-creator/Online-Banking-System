@@ -244,7 +244,9 @@ def update_beneficiary(beneficiary_id: str, payload: BeneficiaryUpdateRequest,
                  entity_id=beneficiary.id)
     db.commit()
     return {"id": beneficiary.id, "nickname": beneficiary.nickname}
-\n@router.post("/transfers/prepare")
+
+
+@router.post("/transfers/prepare")
 def prepare_transfer(
     payload: TransferPrepareRequest,
     user: User = Depends(get_current_user),
