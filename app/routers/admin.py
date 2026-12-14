@@ -160,3 +160,16 @@ def reconciliation(admin: User = Depends(get_admin_user), db: Session = Depends(
 @router.get("/limits")
 def get_limits(admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
     return {key: str(value) for key, value in read_limits(db).items()}
+
+
+@router.get("/accounts")
+def list_all_accounts(admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
+    accounts = db.scalars(select(Account).order_by(Account.created_at.desc())).all()
+    return {"items": [
+        {"id": account.id, "owner_id": account.owner_id,
+         "account_number": f"••••{account.account_number[-4:]}",
+         "account_type": account.account_type, "currency": account.currency,
+         "balance": account.balance, "status": account.status,
+         "daily_limit": account.daily_limit}
+        for account in accounts
+    ]}
