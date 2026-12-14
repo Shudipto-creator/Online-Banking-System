@@ -41,7 +41,7 @@ def _new_challenge(db: Session, user: User, purpose: str, target_id: str) -> tup
     challenge = OperationChallenge(
         user_id=user.id, purpose=purpose, target_id=target_id,
         challenge_hash=hash_token(raw_token),
-        expires_at=utcnow() + timedelta(seconds=get_settings().otp_ttl_seconds),
+        expires_at=utcnow() + timedelta(seconds=get_settings().operation_challenge_ttl_seconds),
     )
     db.add(challenge)
     db.flush()
@@ -68,7 +68,7 @@ def _verify_challenge(db: Session, user: User, *, challenge_id: str, raw_token: 
         expires = expires.replace(tzinfo=timezone.utc)
     if expires <= utcnow():
         raise HTTPException(status_code=410, detail="Verification challenge has expired")
-    if challenge.attempts >= get_settings().otp_max_attempts:
+    if challenge.attempts >= get_settings().operation_challenge_max_attempts:
         raise HTTPException(status_code=429, detail="Verification challenge has too many attempts")
     if not secrets.compare_digest(challenge.challenge_hash, hash_token(raw_token)):
         challenge.attempts += 1
@@ -187,7 +187,7 @@ def prepare_beneficiary(
     challenge_id, challenge_token = _new_challenge(db, user, "beneficiary_add", destination.id)
     db.commit()
     return {"challenge_id": challenge_id, "challenge_token": challenge_token,
-            "target_id": destination.id, "purpose": "beneficiary_add", "expires_in": get_settings().otp_ttl_seconds,
+            "target_id": destination.id, "purpose": "beneficiary_add", "expires_in": get_settings().operation_challenge_ttl_seconds,
             "message": "Complete Firebase email-link verification to add this beneficiary."}
 
 
@@ -277,7 +277,7 @@ def prepare_transfer(
         db.commit()
         return {"transfer_id": existing.id, "reference": existing.reference, "status": existing.status,
                 "verification_required": True, "challenge_id": challenge_id, "challenge_token": challenge_token,
-                "expires_in": get_settings().otp_ttl_seconds}
+                "expires_in": get_settings().operation_challenge_ttl_seconds}
 
     source = _owned_account(db, user, payload.source_account_id)
     destination = db.scalar(select(Account).where(Account.account_number == payload.destination_account_number))
@@ -321,7 +321,7 @@ def prepare_transfer(
     db.commit()
     return {"transfer_id": transfer.id, "reference": transfer.reference, "status": transfer.status,
             "verification_required": risk_required, "challenge_id": challenge_id,
-            "challenge_token": challenge_token, "expires_in": get_settings().otp_ttl_seconds if risk_required else None}
+            "challenge_token": challenge_token, "expires_in": get_settings().operation_challenge_ttl_seconds if risk_required else None}
 
 
 @router.post("/transfers/{transfer_id}/confirm")
