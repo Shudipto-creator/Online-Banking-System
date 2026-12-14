@@ -8,7 +8,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.dependencies import get_current_session, get_current_user
 from app.models import ApiSession, LoginAttempt, User
-from app.schemas import ChangePasswordRequest, FirebaseVerifyRequest, LoginOut, LoginRequest, RegisterRequest, UserOut
+from app.schemas import ChangePasswordRequest, FirebaseVerifyRequest, LoginOut, LoginRequest, ProfileUpdateRequest, RegisterRequest, UserOut
 from app.security import hash_password, hash_token, issue_session_token, verify_firebase_id_token, verify_password
 from app.services.audit import append_audit
 
@@ -64,10 +64,21 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         db.rollback()
         raise HTTPException(status_code=429, detail="Too many login attempts. Wait one minute and try again.")
     db.add(LoginAttempt(identity_hash=identity_hash))
+    db.execute(
+        text("DELETE FROM login_attempts WHERE created_at < :cutoff"),
+        {"cutoff": now - timedelta(days=7)},
+    )
     db.commit()
     user = db.scalar(select(User).where(User.email == email).with_for_update())
     now = datetime.now(timezone.utc)
-    if not user or not verify_password(payload.password, user.password_hash):
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    locked_until = user.locked_until
+    if locked_until and locked_until.tzinfo is None:
+        locked_until = locked_until.replace(tzinfo=timezone.utc)
+    if locked_until and locked_until > now:
+        raise HTTPException(status_code=423, detail="Account is temporarily locked. Try again later.")
+    if not verify_password(payload.password, user.password_hash):
         if user:
             user.failed_login_attempts += 1
             if user.failed_login_attempts >= get_settings().login_max_failed_attempts:
@@ -76,11 +87,6 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             append_audit(db, actor_id=user.id, event_type="auth.login_failed", entity_type="user", entity_id=user.id)
             db.commit()
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    locked_until = user.locked_until
-    if locked_until and locked_until.tzinfo is None:
-        locked_until = locked_until.replace(tzinfo=timezone.utc)
-    if locked_until and locked_until > now:
-        raise HTTPException(status_code=423, detail="Account is temporarily locked. Try again later.")
     if not user.email_verified:
         raise HTTPException(status_code=403, detail="Verify your email before signing in")
     if user.status == "pending":
@@ -129,3 +135,21 @@ def change_password(payload: ChangePasswordRequest, user: User = Depends(get_cur
     append_audit(db, actor_id=user.id, event_type="auth.password_changed", entity_type="user", entity_id=user.id)
     db.commit()
     return None
+
+
+@router.put("/me", response_model=UserOut)
+def update_profile(
+    payload: ProfileUpdateRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user.full_name = payload.full_name.strip()
+    user.phone = payload.phone.strip() if payload.phone else None
+    append_audit(
+        db, actor_id=user.id, event_type="profile.updated",
+        entity_type="user", entity_id=user.id,
+        details={"full_name_changed": True, "phone_updated": bool(payload.phone)},
+    )
+    db.commit()
+    db.refresh(user)
+    return user
