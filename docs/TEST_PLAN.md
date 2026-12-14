@@ -90,13 +90,13 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 | TR-17 | Risk | Replay a consumed challenge | Conflict is returned | Automated API |
 | TR-18 | Risk | Submit an incorrect challenge secret | Request is rejected and attempt count increases | Manual or add test |
 | TR-19 | Risk | Submit a challenge for another target | Request is rejected | Manual or add test |
-| BEN-01 | Beneficiary | Prepare a valid beneficiary addition | Challenge is created | Automated or manual |
-| BEN-02 | Beneficiary | Add the same beneficiary twice | Duplicate is rejected | Automated or manual |
-| BEN-03 | Beneficiary | Add own account as beneficiary | Request is rejected | Manual or add test |
-| BEN-04 | Beneficiary | Complete with matching Firebase identity and challenge | Beneficiary is created | Automated with patched token verifier |
-| BEN-05 | Beneficiary | Rename an owned beneficiary | Nickname is updated | Automated or manual |
-| BEN-06 | Beneficiary | Delete an owned beneficiary | Beneficiary is removed | Automated or manual |
-| BEN-07 | Beneficiary | Modify another customer's beneficiary | Request is rejected | Manual or add test |
+| BEN-01 | Beneficiary | Prepare a valid beneficiary addition | Challenge is created | Automated API |
+| BEN-02 | Beneficiary | Add the same beneficiary twice | Duplicate is rejected | Automated API |
+| BEN-03 | Beneficiary | Add own account as beneficiary | Request is rejected | Automated API |
+| BEN-04 | Beneficiary | Complete with matching Firebase identity and challenge | Beneficiary is created | Automated API with patched Firebase token verifier |
+| BEN-05 | Beneficiary | Rename an owned beneficiary | Nickname is updated | Automated API |
+| BEN-06 | Beneficiary | Delete an owned beneficiary | Beneficiary is removed | Automated API |
+| BEN-07 | Beneficiary | Modify another customer's beneficiary | Request is rejected | Automated API |
 | ADM-01 | Administration | Customer requests pending registration list | Forbidden response is returned | Automated API |
 | ADM-02 | Administration | Administrator lists registrations | Pending customers are returned | Automated or manual |
 | ADM-03 | Administration | Approve an unverified customer | Approval is rejected | Automated API |
@@ -125,6 +125,7 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 - Authentication and cookie session tests: tests/test_api_auth.py and tests/test_api_sessions.py.
 - Account and history tests: tests/test_api_accounts.py.
 - Transfer and verification tests: tests/test_api_transfers.py.
+- Beneficiary lifecycle and ownership tests: tests/test_api_beneficiaries.py.
 - Administrator tests: tests/test_api_admin.py.
 - Schema tests: tests/test_schemas.py.
 - Configuration tests: tests/test_config.py.
