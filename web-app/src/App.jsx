@@ -9,6 +9,7 @@ import ContactsPage from './pages/ContactsPage.jsx'
 import CfoChatPage from './pages/CfoChatPage.jsx'
 import MePage from './pages/MePage.jsx'
 import ActivityPage from './pages/ActivityPage.jsx'
+import TransferPage from './pages/TransferPage.jsx'
 import ParametersPage from './pages/ParametersPage.jsx'
 import BillsPage from './pages/BillsPage.jsx'
 import SubscriptionsPage from './pages/SubscriptionsPage.jsx'
@@ -18,10 +19,10 @@ import { useLanguage } from './context/LanguageContext.jsx'
 import { refreshDemoBankData } from './services/useDemoBankData.js'
 
 export default function App() {
-  const { isAuthenticated, user, signOut } = useAuth()
+  const { isAuthenticated, user, signOut, loading: authLoading } = useAuth()
   const [active, setActive] = useState(() => {
     const saved = sessionStorage.getItem('finn-active-screen')
-    return ['home', 'contacts', 'cfo-ai', 'activity', 'me', 'parameters', 'bills-analysis', 'subscriptions'].includes(saved) ? saved : 'home'
+    return ['home', 'contacts', 'cfo-ai', 'activity', 'transfer', 'me', 'parameters', 'bills-analysis', 'subscriptions'].includes(saved) ? saved : 'home'
   })
   const [billflowReturnScreen, setBillflowReturnScreen] = useState('me')
   const [notice, setNotice] = useState('')
@@ -58,6 +59,7 @@ export default function App() {
     navigate(billflowReturnScreen)
   }
 
+  if (authLoading) return <main className="auth-screen"><div className="auth-loading"><span className="brand-mark">F</span><b>FINN</b><p>Checking your secure session…</p></div></main>
   if (!isAuthenticated) return <AuthPage />
   return <main className={`app-shell ${active === 'cfo-ai' ? 'chat-mode' : ''}`}>
     <AppHeader onHome={() => navigate('home')} onNotify={() => notify('You’re all caught up.')} />
@@ -65,6 +67,7 @@ export default function App() {
     <div className="screen-panel" hidden={active !== 'contacts'}><ContactsPage onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'cfo-ai'}><CfoChatPage isActive={active === 'cfo-ai'} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'activity'}><ActivityPage onNotice={notify} /></div>
+    <div className="screen-panel" hidden={active !== 'transfer'}><TransferPage onBack={() => navigate('home')} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'me'}><MePage onNotice={notify} onNavigate={navigate} user={user} onSignOut={handleSignOut} /></div>
     <div className="screen-panel" hidden={active !== 'parameters'}><ParametersPage theme={theme} onThemeChange={changeTheme} onBack={()=>setActive('me')} /></div>
     <div className="screen-panel" hidden={active !== 'bills-analysis'}><BillsPage onBack={returnFromBillflow} backLabel={billflowReturnScreen === 'home' ? 'Home' : 'Me'} /></div>
