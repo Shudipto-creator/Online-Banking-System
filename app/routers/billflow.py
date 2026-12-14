@@ -47,7 +47,7 @@ CATEGORY_RULES = (
     ("openai", "Subscriptions"), ("github", "Subscriptions"),
     ("starbucks", "Dining"), ("restaurant", "Dining"), ("coffee", "Dining"),
     ("mcdonald", "Dining"), ("uber eats", "Dining"), ("doordash", "Dining"),
-    ("grocery", "Groceries"), ("supermarket", "Groceries"), ("costco", "Groceries"),
+    ("grocer", "Groceries"), ("supermarket", "Groceries"), ("costco", "Groceries"),
     ("walmart", "Shopping"), ("amazon", "Shopping"), ("target", "Shopping"),
     ("uber", "Transport"), ("lyft", "Transport"), ("taxi", "Transport"),
     ("parking", "Transport"), ("fuel", "Transport"), ("shell", "Transport"),
@@ -116,7 +116,10 @@ def _parse_amount(value: str, *, debit: bool = False, credit: bool = False) -> D
     if raw in {"", "-", "+", ".", ","}:
         raise ValueError(f"Invalid amount '{value}'")
     if "," in raw and "." in raw:
-        raw = raw.replace(",", "")
+        if raw.rfind(",") > raw.rfind("."):
+            raw = raw.replace(".", "").replace(",", ".")
+        else:
+            raw = raw.replace(",", "")
     elif "," in raw:
         parts = raw.split(",")
         if len(parts) == 2 and len(parts[1]) in (1, 2):
