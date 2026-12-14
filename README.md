@@ -82,6 +82,30 @@ gcloud auth application-default login
 
 Run the backend directly on the host when using local ADC. The containerized API service is intended for deployments where the runtime provides its own workload identity, or where a supported ADC configuration is deliberately mounted.
 
+## Optional local FINN AI assistant
+
+The PWA includes an optional read only finance assistant. It uses an OpenAI compatible local model server such as LM Studio. No model provider is contacted when the AI settings are blank. Configure it only after loading a local model and starting the LM Studio server.
+
+1. Start LM Studio and load a local model suitable for chat.
+2. Open the Developer tab and start the local server.
+3. Check the available model identifiers at `http://127.0.0.1:1234/v1/models`. Copy the exact `id` of the loaded model.
+4. Add the following to the root `.env` file:
+
+```env
+AI_BASE_URL=http://127.0.0.1:1234/v1
+AI_MODEL=PASTE_THE_MODEL_ID_HERE
+AI_API_KEY=
+AI_TIMEOUT_SECONDS=60
+AI_MAX_OUTPUT_TOKENS=700
+```
+
+5. Restart the FastAPI process.
+6. Open FINN PWA on port 5174 and select FINN AI. The page checks that the local server is reachable and that the configured model ID is available.
+
+When the FastAPI service is running inside Docker Compose, the model server runs on the host computer. In that case, use `AI_BASE_URL=http://host.docker.internal:1234/v1` if the local Docker environment supports that host alias. Configure the model server to accept only the local development connections needed for this demonstration.
+
+The backend accepts only local hostnames for AI_BASE_URL. Remote model providers are not enabled in this course edition. Customer context is limited to the signed in user's masked accounts, recent ledger entries and uploaded statement rows. Conversation messages are stored under that user's account in PostgreSQL. The model has no function calling, database credentials or banking action tools. It cannot transfer funds, approve payments, add beneficiaries or cancel subscriptions. Do not use real financial data.
+
 ## Production-readiness boundary
 
 The codebase is designed to demonstrate sound application controls, including server-side authorization, PostgreSQL transactions, decimal money arithmetic, idempotency, audit records, rate limits, session revocation, and tests. That does not make it suitable for real banking. A real deployment would additionally require independent security review, threat modelling, penetration testing, operational monitoring, backups and restore drills, key management, compliant identity checks, regulatory approvals, a payment/banking partner, and appropriate contractual and legal review.
@@ -94,4 +118,4 @@ This repository is a course edition informed by the earlier public FINN reposito
 
 ## Status
 
-Both React interfaces use the same FastAPI and PostgreSQL banking backend for their integrated banking flows. The original PWA design is preserved. Its Bills and Subscriptions pages now use the PostgreSQL statement analysis API. The original AI chat remains unavailable until a model provider and server side read only policy are configured. See `web-app/README.md` for the exact feature boundary and CSV import limits. The course edition must not be described as production certified or suitable for real customer funds.
+Both React interfaces use the same FastAPI and PostgreSQL banking backend for their integrated banking flows. The original PWA design is preserved. Its Bills and Subscriptions pages use the PostgreSQL statement analysis API. FINN AI is restored as an optional read only assistant using a local LM Studio model. It can summarize the signed in customer's own account and statement data, but it has no transfer, approval or cancellation tools. It remains unavailable until a local model is configured. See `web-app/README.md` for setup and feature boundaries. The course edition must not be described as production certified or suitable for real customer funds.
