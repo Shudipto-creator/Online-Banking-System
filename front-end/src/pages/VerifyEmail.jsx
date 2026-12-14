@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { authApi } from "../services/api";
-import { clearFirebaseSession, finishEmailLink, isEmailSignInLink } from "../firebase";
+import { clearFirebaseSession, finishEmailLink, isEmailSignInLink, sendEmailLink } from "../firebase";
 
 export default function VerifyEmail() {
   const [email, setEmail] = useState(sessionStorage.getItem("finn_email_for_link") || "");
@@ -17,6 +17,20 @@ export default function VerifyEmail() {
       else setNeedsEmail(true);
     }
   }, []);
+
+  async function requestLink(event) {
+    event.preventDefault();
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail) throw new Error("Enter the email address used for registration.");
+      await sendEmailLink(normalizedEmail, `${window.location.origin}/verify-email`);
+      sessionStorage.setItem("finn_email_for_link", normalizedEmail);
+      setMessage("A new Firebase sign-in link has been sent. Open it from your email, then return to this page to complete verification.");
+    } catch (err) {
+      setError(err.message || "Could not send a new verification link");
+    } finally { setBusy(false); }
+  }
 
   async function complete(event) {
     event.preventDefault();
@@ -41,9 +55,13 @@ export default function VerifyEmail() {
     <p>Complete the Firebase email-link sign-in to prove ownership of your email address.</p>
     {message && <div className="notice">{message}</div>}
     {error && <div className="error" role="alert">{error}</div>}
-    {!message && <form onSubmit={complete}>
+    {!isEmailSignInLink() && <form onSubmit={requestLink}>
       <div className="field"><label>Email address used for registration</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
-      <button className="button" style={{width:"100%"}} disabled={busy || !isEmailSignInLink()}>{busy ? "Verifying..." : "Complete verification"}</button>
+      <button className="button" style={{width:"100%"}} disabled={busy}>{busy ? "Sending link..." : "Send or resend email link"}</button>
+    </form>}
+    {isEmailSignInLink() && <form onSubmit={complete}>
+      <div className="field"><label>Email address used for registration</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
+      <button className="button" style={{width:"100%"}} disabled={busy}>{busy ? "Verifying..." : "Complete verification"}</button>
       {needsEmail && <p className="muted">Enter the email address that received this link.</p>}
     </form>}
     <div className="auth-foot"><Link className="link" to="/login">Return to sign in</Link></div>
