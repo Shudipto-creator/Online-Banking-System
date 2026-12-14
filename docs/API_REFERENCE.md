@@ -1,0 +1,83 @@
+# FINN API reference
+
+Base URL in local development: http://localhost:8000
+
+The API uses JSON for requests and responses, except CSV statement downloads. Browser authentication uses an HttpOnly cookie named finn_session. The server also accepts a bearer token for controlled API testing. Customer routes require an active customer session. Administrator routes require the administrator role.
+
+## Authentication
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| POST | /api/auth/register | Register a pending customer | Public |
+| POST | /api/auth/verify-email | Verify the registered email using a Firebase ID token | Public |
+| POST | /api/auth/login | Sign in and issue a session cookie | Public |
+| POST | /api/auth/logout | Revoke the current session and clear cookie | Session |
+| GET | /api/auth/me | Read the current customer profile | Session |
+| PUT | /api/auth/me | Update name and phone | Session |
+| POST | /api/auth/change-password | Change password and revoke sessions | Session |
+
+## Email verification
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| POST | /api/verification/complete | Complete a transfer or beneficiary operation using a Firebase ID token and FINN challenge | Firebase token plus challenge |
+
+The native Firebase email-link flow is not a six-digit numeric email OTP. The backend checks the signed Firebase identity and a separate FINN challenge bound to the customer, target and purpose.
+
+## Customer banking
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /api/accounts | List the current customer's accounts |
+| GET | /api/accounts/{account_id} | Read one owned account |
+| GET | /api/accounts/{account_id}/transactions | Paginated transaction history, date and amount filters, search |
+| GET | /api/accounts/{account_id}/statement.csv | Download an owned account statement |
+| GET | /api/beneficiaries | List saved beneficiaries |
+| POST | /api/beneficiaries/prepare | Prepare an email-verified beneficiary addition |
+| POST | /api/beneficiaries/confirm | Confirm a beneficiary using a FINN challenge |
+| PUT | /api/beneficiaries/{beneficiary_id} | Rename an owned beneficiary |
+| DELETE | /api/beneficiaries/{beneficiary_id} | Remove an owned beneficiary |
+| POST | /api/transfers/prepare | Validate and prepare an internal transfer |
+| POST | /api/transfers/{transfer_id}/confirm | Complete a transfer that does not require email proof, or confirm with valid challenge data |
+| GET | /api/transfers/{transfer_id} | Read an owned transfer |
+| GET | /api/notifications | List current customer's notifications |
+| POST | /api/notifications/{notification_id}/read | Mark an owned notification as read |
+
+## Administration
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /api/admin/registrations | List pending registrations |
+| POST | /api/admin/registrations/{user_id}/approve | Approve a verified registration and create an account |
+| POST | /api/admin/registrations/{user_id}/reject | Reject a pending registration |
+| GET | /api/admin/customers | List customer status and account counts |
+| GET | /api/admin/accounts | List masked account details |
+| POST | /api/admin/accounts/{account_id}/freeze | Freeze an account |
+| POST | /api/admin/accounts/{account_id}/unfreeze | Unfreeze an account |
+| GET | /api/admin/limits | Read system limits |
+| PUT | /api/admin/limits | Update per-transaction, daily and verification limits |
+| GET | /api/admin/audit | Read recent audit events |
+| GET | /api/admin/audit/verify | Verify the audit hash chain |
+| GET | /api/admin/reconciliation | Compare account balances with ledger totals |
+
+## System
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | / | API identification response |
+| GET | /health | PostgreSQL connectivity readiness |
+
+## API error conventions
+
+The API uses standard HTTP status codes:
+- 400 for malformed or invalid operation challenges.
+- 401 for missing, invalid or expired sessions.
+- 403 for authorization, unverified email or missing required verification.
+- 404 for resources that do not exist or are not visible to the current customer.
+- 409 for state conflicts, duplicate keys or duplicate beneficiaries.
+- 410 for expired operation challenges.
+- 422 for request validation failures.
+- 429 for throttling or excess challenge attempts.
+- 423 for a temporarily locked customer account.
+
+Never rely on frontend validation alone. The backend is the authority for ownership, limits, state and transfer completion.
