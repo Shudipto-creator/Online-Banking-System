@@ -39,9 +39,10 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 3. Start PostgreSQL with `docker compose up -d db`.
 4. Create a Python 3.11 virtual environment and install `requirements.txt`.
 5. Run `alembic upgrade head`.
-6. Run `python -m scripts.seed_demo` to insert synthetic demo data.
-7. Start the API with `uvicorn app.main:app --reload`.
-8. In another terminal, run `cd front-end && npm install && npm run dev`.
+6. Set `SEED_ADMIN_PASSWORD` and `SEED_CUSTOMER_PASSWORD` in `.env` to unique demo-only passwords of at least 12 characters.
+7. Run `python -m scripts.seed_demo` to insert synthetic demo data.
+8. Start the API with `uvicorn app.main:app --reload`.
+9. In another terminal, run `cd front-end && npm install && npm run dev`.
 
 API documentation is available at `http://localhost:8000/docs`. Run tests with `pytest`.
 
@@ -63,4 +64,4 @@ This repository is a course edition informed by the earlier public FINN reposito
 
 ## Status
 
-Implementation is in progress. Feature and quality status must be updated only after the corresponding code and tests have been run.
+The course edition is under active verification. See GitHub Actions for the most recent automated build and test results. Do not describe it as production certified or suitable for real customer funds.
