@@ -53,6 +53,9 @@ FINN does not connect to a bank, payment network, card scheme, clearing service 
 | FR-30 | Statement analysis | Should | A customer can view income, spending, net cash flow, category totals and a CSV report for an owned statement. |
 | FR-31 | Recurring payment detection | Could | FINN can identify possible recurring outgoing payments from repeated merchant descriptions, payment intervals and amount consistency. Results are labelled as estimates, not verified subscriptions. |
 | FR-32 | Currency safe aggregation | Must | Aggregate statement summaries never add amounts from different currencies. A customer with more than one imported currency must select a currency before requesting a total. |
+| FR-33 | Read only personal finance assistant | Could | An authenticated customer can ask questions about their own masked account balances, recent posted ledger entries and uploaded statement rows. Responses must identify missing data rather than invent it. |
+| FR-34 | Assistant conversation privacy | Must | Assistant conversations are stored in PostgreSQL and can only be read by their owner. The local model receives only the authenticated customer's bounded finance context. |
+| FR-35 | Local model boundary | Must | The assistant uses an explicitly configured local model endpoint. It has no transfer, approval, beneficiary or subscription cancellation tools and cannot change account state. |
 
 ## 4. Non-functional requirements
 
@@ -72,6 +75,7 @@ FINN does not connect to a bank, payment network, card scheme, clearing service 
 | NFR-12 | Deployment boundary | The course prototype must not be described as a regulated bank or used to handle real funds. |
 | NFR-13 | Upload safety | Statement uploads are restricted to UTF 8 CSV or TXT, a 5 MiB file limit and 20,000 rows. Ambiguous dates, mixed currencies and amounts with more than two fractional digits are rejected. Raw uploaded file bytes are parsed in memory and are not written to disk. |
 | NFR-14 | Statement privacy | Imported statement rows and references are scoped by the authenticated user ID. The import digest is unique per user to prevent exact duplicate imports. |
+| NFR-15 | Local AI privacy | The AI model endpoint is blank by default and accepts only local hostnames. The assistant sends only bounded, customer scoped context to the configured local model. |
 
 ## 5. Business rules
 
@@ -99,6 +103,7 @@ External payments, cash withdrawal, deposits through a real provider, card issua
 | FR-01 to FR-07 | app/routers/auth.py, app/dependencies.py, app/security.py | tests/test_api_auth.py, tests/test_api_sessions.py |
 | FR-08 to FR-11 | app/routers/banking.py | tests/test_api_accounts.py |
 | FR-27 to FR-32 | app/routers/billflow.py, app/models.py and migration 0004 | tests/test_api_billflow.py |
+| FR-33 to FR-35 | app/routers/assistant.py, app/services/read_only_assistant.py, assistant models and migration 0005 | tests/test_api_assistant.py |
 | FR-12 to FR-17 | app/routers/banking.py, app/routers/verification.py, app/services/transfers.py | tests/test_api_transfers.py |
 | FR-18 | app/routers/banking.py and verification service | tests/test_api_beneficiaries.py |
 | FR-21 | app/routers/banking.py and notification service | tests/test_api_notifications.py |
