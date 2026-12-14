@@ -60,7 +60,7 @@ def complete_operation(payload: OperationCompleteRequest, db: Session = Depends(
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at <= utcnow():
         raise HTTPException(status_code=410, detail="Verification challenge has expired")
-    if challenge.attempts >= get_settings().otp_max_attempts:
+    if challenge.attempts >= get_settings().operation_challenge_max_attempts:
         raise HTTPException(status_code=429, detail="Verification challenge has too many attempts")
     if not secrets.compare_digest(challenge.challenge_hash, hash_token(payload.challenge_token)):
         challenge.attempts += 1
