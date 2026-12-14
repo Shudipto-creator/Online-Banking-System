@@ -202,12 +202,13 @@ export default function BillsPage({ onBack, backLabel = 'Me' }) {
       setUploadAudit(result.audit || null)
       if (result.status === 'imported' || result.status === 'duplicate_file') {
         const kind = describeType(result.document_type)
-        const confidence =
-          typeof result.confidence === 'number' ? ` (${Math.round(result.confidence * 100)}%)` : ''
+        const currencyNote = result.currency_inferred
+          ? t('Configured currency assumed: {currency}').replace('{currency}', result.currency || '—')
+          : t('Currency from file: {currency}').replace('{currency}', result.currency || '—')
         setFeedback(
-          t('Uploaded as {type}{confidence}. Bill ID {id} — paste it in the chat to analyse it.')
+          t('Imported as {type}. {currencyNote}. Bill ID {id}. The analysis is shown below.')
             .replace('{type}', kind)
-            .replace('{confidence}', confidence)
+            .replace('{currencyNote}', currencyNote)
             .replace('{id}', result.bill_code || ''),
         )
         // Land on the combined analysis view scoped to the fresh document.
@@ -240,8 +241,7 @@ export default function BillsPage({ onBack, backLabel = 'Me' }) {
           errors: result.errors || [],
         })
       }
-      // The upload result is a document verdict first: show its audit, and
-      // with it the business dashboard, in the combined section.
+      // Show the import summary and category analysis for this statement.
       setView('audit')
       await loadBills()
     } catch (uploadError) {
@@ -340,7 +340,6 @@ export default function BillsPage({ onBack, backLabel = 'Me' }) {
             <small>{bill.filename} · {t('{count} transactions').replace('{count}', String(bill.transaction_count))} · {bill.date_range_start || '?'} → {bill.date_range_end || '?'}</small>
             {bill.document_type && <small className="billflow-bill-type">
               <Badge tone={bill.document_type === 'other' ? 'warn' : 'good'}>{describeType(bill.document_type)}</Badge>
-              {typeof bill.confidence === 'number' ? ` ${Math.round(bill.confidence * 100)}%` : ''}
               {bill.verdict && <Badge tone={bill.verdict === 'clean' ? 'good' : bill.verdict === 'suspect' ? 'bad' : 'warn'}>
                 {bill.verdict === 'clean' ? t('Verified') : bill.verdict === 'suspect' ? t('Do not rely on this') : t('Needs review')}
               </Badge>}
