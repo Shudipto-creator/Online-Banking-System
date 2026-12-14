@@ -1,7 +1,7 @@
 {
-  "name": "CASHFLOW",
-  "short_name": "CASHFLOW",
-  "description": "Zero-Trust banking security layer for SMEs",
+  "name": "FINN",
+  "short_name": "FINN",
+  "description": "FINN Online Banking, an educational banking prototype",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#0f172a",
