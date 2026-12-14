@@ -51,7 +51,10 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_settings(self):
         if self.app_env.lower() == "production":
-            if len(self.secret_key) < 32 or self.secret_key.startswith("development-"):
+            if (
+                len(self.secret_key) < 32
+                or self.secret_key.startswith(("development-", "replace-with-"))
+            ):
                 raise ValueError("Production SECRET_KEY must be a random value of at least 32 characters")
             if self.debug:
                 raise ValueError("DEBUG must be false in production")
