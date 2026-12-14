@@ -55,12 +55,12 @@ All routes below require an active customer session. Uploads accept UTF 8 CSV or
 | GET | /api/billflow/bills/{bill_code}/audit | Read the basic import audit summary |
 | GET | /api/billflow/bills/{bill_code}/report | Download an owned statement report as CSV or read JSON |
 | GET | /api/billflow/transactions | List statement transactions with optional category, limit and offset |
-| GET | /api/billflow/overview | Read aggregate income, spending, category, monthly and recurring summaries |
-| GET | /api/billflow/summary | Read statement totals, categories and monthly summaries |
+| GET | /api/billflow/overview | Read aggregate income, spending, category, monthly and recurring summaries. Pass currency when the customer has statements in multiple currencies. |
+| GET | /api/billflow/summary | Read statement totals, categories and monthly summaries. Pass currency when the customer has statements in multiple currencies. |
 | POST | /api/billflow/categorize | Reapply the local keyword category rules |
 | POST | /api/billflow/anomalies | Detect exact duplicate rows, large outliers and recurring groups |
 
-A bill code is a short reference scoped to one customer. An identical file hash uploaded again by the same customer returns the original reference and does not insert duplicate rows. The import audit is currently a basic CSV parsing and completeness summary, not a full forensic document audit. PDF, XLSX, image and OCR inputs are not supported in this version.
+The `weekly`, `monthly` and `annual` report period options filter rows relative to the latest statement date. Aggregate overview and summary requests return HTTP 409 when a customer has imported more than one currency and does not specify `currency`. This prevents adding unlike currencies together. A bill code is a short reference scoped to one customer. An identical file hash uploaded again by the same customer returns the original reference and does not insert duplicate rows. The import audit is currently a basic CSV parsing and completeness summary, not a full forensic document audit. PDF, XLSX, image and OCR inputs are not supported in this version.
 
 ## Administration
 
