@@ -194,12 +194,12 @@ def test_mixed_currency_aggregates_require_explicit_currency(client):
     cny = upload_csv(
         client,
         "cny.csv",
-        "date,description,amount,currency\\n2026-01-01,Groceries,-100.00,CNY\\n",
+        "date,description,amount,currency\n2026-01-01,Groceries,-100.00,CNY\n",
     )
     usd = upload_csv(
         client,
         "usd.csv",
-        "date,description,amount,currency\\n2026-01-02,Groceries,-20.00,USD\\n",
+        "date,description,amount,currency\n2026-01-02,Groceries,-20.00,USD\n",
     )
     assert cny.status_code == 200
     assert usd.status_code == 200
