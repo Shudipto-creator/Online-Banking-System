@@ -42,7 +42,6 @@ services:
       TRANSFER_EMAIL_VERIFICATION_THRESHOLD: ${TRANSFER_EMAIL_VERIFICATION_THRESHOLD:-1000.00}
       CURRENCY: ${CURRENCY:-CNY}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
-      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
     ports:
       - "127.0.0.1:8000:8000"
     command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]

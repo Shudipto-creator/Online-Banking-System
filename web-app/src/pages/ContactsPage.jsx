@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, Plus, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { Loader2, Plus, Trash2, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { deleteBeneficiary, getBeneficiaries, prepareBeneficiary } from '../services/api.js'
@@ -10,8 +10,9 @@ export default function ContactsPage() {
   const [beneficiaries, setBeneficiaries] = useState([])
   const [accountNumber, setAccountNumber] = useState('')
   const [nickname, setNickname] = useState('')
+  const [addFormOpen, setAddFormOpen] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const [preparing, setPreparing] = useState(false)
   const [workingId, setWorkingId] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -22,30 +23,51 @@ export default function ContactsPage() {
     try {
       const result = await getBeneficiaries(token)
       setBeneficiaries(result.items || [])
-    } catch (err) {
-      setError(err.message || t('Could not load your beneficiaries.'))
+    } catch (loadError) {
+      setError(loadError.message || t('Could not load beneficiaries.'))
     } finally {
       setLoading(false)
     }
   }, [token, t])
 
-  useEffect(() => { loadBeneficiaries() }, [loadBeneficiaries])
+  useEffect(() => {
+    loadBeneficiaries()
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadBeneficiaries()
+    }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [loadBeneficiaries])
 
-  async function addBeneficiary(event) {
+  function openAddForm() {
+    setAccountNumber('')
+    setNickname('')
+    setError('')
+    setNotice('')
+    setAddFormOpen(true)
+  }
+
+  async function submitBeneficiary(event) {
     event.preventDefault()
-    setBusy(true)
+    setPreparing(true)
     setError('')
     setNotice('')
     try {
       const normalizedNumber = accountNumber.trim().replace(/\s+/g, '')
       const normalizedNickname = nickname.trim()
-      if (!normalizedNumber || !normalizedNickname) throw new Error(t('Enter both an account number and a nickname.'))
+      if (!normalizedNumber || !normalizedNickname) {
+        throw new Error(t('Enter both the account number and a nickname.'))
+      }
       const challenge = await prepareBeneficiary({
         destination_account_number: normalizedNumber,
         nickname: normalizedNickname,
       }, token)
       if (!challenge.challenge_id || !challenge.challenge_token || !challenge.target_id) {
-        throw new Error(t('The server did not return a valid beneficiary verification challenge.'))
+        throw new Error(t('The server did not return a valid verification challenge.'))
       }
       const url = new URL('/verify-operation', frontendUrl)
       url.searchParams.set('type', 'beneficiary')
@@ -56,24 +78,26 @@ export default function ContactsPage() {
       url.searchParams.set('nickname', normalizedNickname)
       url.searchParams.set('email', user?.email || '')
       url.searchParams.set('return_url', window.location.origin)
+      setAddFormOpen(false)
+      setPreparing(false)
       window.location.assign(url.toString())
-    } catch (err) {
-      setError(err.message || t('Could not prepare this beneficiary.'))
-      setBusy(false)
+    } catch (submitError) {
+      setError(submitError.message || t('Could not prepare this beneficiary.'))
+      setPreparing(false)
     }
   }
 
-  async function removeBeneficiary(item) {
+  async function removeBeneficiary(beneficiary) {
     if (!window.confirm(t('Remove this beneficiary?'))) return
-    setWorkingId(item.id)
+    setWorkingId(beneficiary.id)
     setError('')
     setNotice('')
     try {
-      await deleteBeneficiary(item.id, token)
-      setBeneficiaries((current) => current.filter((candidate) => candidate.id !== item.id))
+      await deleteBeneficiary(beneficiary.id, token)
+      setBeneficiaries((current) => current.filter((item) => item.id !== beneficiary.id))
       setNotice(t('Beneficiary removed.'))
-    } catch (err) {
-      setError(err.message || t('Could not remove this beneficiary.'))
+    } catch (removeError) {
+      setError(removeError.message || t('Could not remove this beneficiary.'))
     } finally {
       setWorkingId('')
     }
@@ -82,42 +106,64 @@ export default function ContactsPage() {
   return <>
     <section className="welcome contacts-welcome">
       <div><h1>{t('Beneficiaries')}<span className="orange">.</span></h1>
-        <p className="subhead">{t('Manage verified recipients for internal FINN transfers.')}</p></div>
+        <p className="subhead">{t('Save FINN accounts as verified recipients for internal transfers.')}</p></div>
     </section>
     <section className="contacts-page">
-      <section className="contacts-card">
-        <div className="section-heading"><div><p className="eyebrow">{t('ADD RECIPIENT')}</p><h2>{t('New beneficiary')}</h2></div></div>
-        <form className="banking-form banking-form-compact" onSubmit={addBeneficiary}>
-          <label>{t('Destination account number')}
-            <input value={accountNumber} onChange={(event) => setAccountNumber(event.target.value)} required minLength={6} maxLength={24} autoComplete="off" placeholder={t('Enter another FINN account number')}/>
-          </label>
-          <label>{t('Nickname')}
-            <input value={nickname} onChange={(event) => setNickname(event.target.value)} required minLength={1} maxLength={80} placeholder={t('For example, Family or Rent')}/>
-          </label>
-          <div className="banking-policy"><ShieldCheck size={17}/><span>{t('Adding a beneficiary requires a fresh Firebase email link. The account must belong to another active FINN customer.')}</span></div>
-          <button className="banking-submit" type="submit" disabled={busy}>
-            {busy ? <Loader2 className="spin" size={17}/> : <Plus size={17}/>}
-            <span>{busy ? t('Preparing verification…') : t('Verify and add beneficiary')}</span>
-          </button>
-        </form>
-      </section>
+      <button className="contact-search-button add-recipient-toggle" type="button" onClick={openAddForm}>
+        <Plus size={16}/><span>{t('Add beneficiary')}</span>
+      </button>
 
-      {error && <p className="contacts-feedback contacts-error" role="alert">{error}</p>}
+      {addFormOpen && <div className="recipient-modal-backdrop" onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !preparing) setAddFormOpen(false)
+      }}>
+        <section className="recipient-modal" role="dialog" aria-modal="true" aria-labelledby="beneficiary-modal-title">
+          <div className="recipient-modal-heading">
+            <h2 id="beneficiary-modal-title">{t('Add beneficiary')}</h2>
+            <button type="button" className="recipient-modal-close" onClick={() => setAddFormOpen(false)}
+              aria-label={t('Close')} disabled={preparing}>×</button>
+          </div>
+          <form className="recipient-modal-form" onSubmit={submitBeneficiary}>
+            <label className="recipient-id-label" htmlFor="beneficiary-account-number">{t('Destination FINN account number')}</label>
+            <input id="beneficiary-account-number" className="recipient-id-input" value={accountNumber}
+              onChange={(event) => setAccountNumber(event.target.value)} placeholder={t('Enter full account number')}
+              required minLength={6} maxLength={24} autoComplete="off" autoCapitalize="none" autoCorrect="off"
+              spellCheck="false" disabled={preparing}/>
+            <label className="recipient-id-label" htmlFor="beneficiary-nickname">{t('Recipient nickname')}</label>
+            <input id="beneficiary-nickname" className="recipient-id-input" value={nickname}
+              onChange={(event) => setNickname(event.target.value)} placeholder={t('For example, Family or Rent')}
+              required minLength={1} maxLength={80} disabled={preparing}/>
+            <p className="recipient-modal-hint">{t('FINN will send a Firebase email link to verify this change. The destination must belong to another active FINN customer.')}</p>
+            {error && <p className="contacts-feedback contacts-error" role="alert">{error}</p>}
+            <button className="contact-add-button recipient-modal-primary" type="submit" disabled={preparing}>
+              {preparing ? <Loader2 className="spin" size={16}/> : <Plus size={16}/>}
+              <span>{preparing ? t('Preparing verification…') : t('Continue')}</span>
+            </button>
+            <button className="recipient-modal-secondary recipient-modal-cancel" type="button"
+              onClick={() => setAddFormOpen(false)} disabled={preparing}>{t('Cancel')}</button>
+          </form>
+        </section>
+      </div>}
+
+      {error && !addFormOpen && <p className="contacts-feedback contacts-error" role="alert">{error}</p>}
       {notice && <p className="contacts-feedback" role="status">{notice}</p>}
 
       <section className="contacts-card">
-        <div className="section-heading"><div><p className="eyebrow">{t('SAVED RECIPIENTS')}</p><h2>{t('Your beneficiaries')}</h2></div><span className="billflow-count">{beneficiaries.length}</span></div>
+        <div className="section-heading">
+          <div><p className="eyebrow">{t('SAVED RECIPIENTS')}</p><h2>{t('Your beneficiaries')}</h2></div>
+          <span className="billflow-count">{beneficiaries.length}</span>
+        </div>
         {loading ? <div className="contacts-empty-inline"><Loader2 className="spin" size={18}/><span>{t('Loading beneficiaries…')}</span></div>
-          : beneficiaries.length ? <div className="saved-contact-list">{beneficiaries.map((item) => <article className="saved-contact-row" key={item.id}>
-            <span className="saved-contact-avatar">{(item.nickname || 'B').slice(0, 1).toUpperCase()}</span>
-            <div className="saved-contact-copy"><b>{item.nickname}</b><small>{t('FINN account')} {item.account_number}</small></div>
-            <button className="contact-remove-button" type="button" disabled={workingId === item.id} onClick={() => removeBeneficiary(item)} aria-label={t('Remove beneficiary')}>
-              {workingId === item.id ? <Loader2 className="spin" size={16}/> : <Trash2 size={16}/>}
+          : beneficiaries.length ? <div className="saved-contact-list">{beneficiaries.map((beneficiary) => <article className="saved-contact-row" key={beneficiary.id}>
+            <span className="saved-contact-avatar">{(beneficiary.nickname || 'B').slice(0, 1).toUpperCase()}</span>
+            <div className="saved-contact-copy"><b>{beneficiary.nickname}</b><small>{t('FINN account')} {beneficiary.account_number}</small></div>
+            <button className="contact-remove-button" type="button" disabled={workingId === beneficiary.id}
+              onClick={() => removeBeneficiary(beneficiary)} aria-label={t('Remove beneficiary')}>
+              {workingId === beneficiary.id ? <Loader2 className="spin" size={16}/> : <Trash2 size={16}/>}
             </button>
           </article>)}</div>
           : <div className="contacts-empty-inline"><Users size={18}/><span>{t('No beneficiaries yet. Add another active FINN account to get started.')}</span></div>}
       </section>
-      <p className="contacts-transfer-note">{t('Beneficiary accounts are stored by FINN and can be used as transfer destinations. Transfers remain internal to the FINN academic prototype.')}</p>
+      <p className="contacts-transfer-note">{t('Adding a beneficiary requires email confirmation. Transfers remain internal to the FINN academic prototype.')}</p>
     </section>
   </>
 }

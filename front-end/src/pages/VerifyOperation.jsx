@@ -27,7 +27,7 @@ export default function VerifyOperation() {
   const [email, setEmail] = useState(
     params.get("email") || sessionStorage.getItem("finn_email_for_link") || ""
   );
-  const [message, setMessage] = useState("Complete the email link to approve the pending operation.");
+  const [message, setMessage] = useState("Send a secure email link to confirm this banking operation.");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [needsEmail, setNeedsEmail] = useState(false);
@@ -65,25 +65,7 @@ export default function VerifyOperation() {
     if (sessionStorage.getItem(sentKey) === "sent") {
       setLinkSent(true);
       setMessage(`A confirmation link was already sent to ${email}. Open that email, or resend the link below.`);
-      return;
     }
-    let active = true;
-    setBusy(true);
-    sendEmailLink(email.trim(), window.location.href)
-      .then(() => {
-        if (!active) return;
-        sessionStorage.setItem(sentKey, "sent");
-        sessionStorage.setItem("finn_email_for_link", email.trim());
-        setLinkSent(true);
-        setMessage(`A secure confirmation link was sent to ${email.trim()}. Open it, then return to this page.`);
-      })
-      .catch((err) => {
-        if (active) setError(err.message || "Could not send the Firebase email link.");
-      })
-      .finally(() => {
-        if (active) setBusy(false);
-      });
-    return () => { active = false; };
   }, [operationFlow, challengeId, email]);
 
   async function complete(event) {
