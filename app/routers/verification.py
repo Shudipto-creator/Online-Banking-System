@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_db
+from app.config import get_settings
 from app.models import Account, Beneficiary, OperationChallenge, Transfer, User, utcnow
 from app.schemas import OperationCompleteRequest
 from app.security import hash_token, verify_firebase_id_token
@@ -30,6 +31,8 @@ def complete_operation(payload: OperationCompleteRequest, db: Session = Depends(
     firebase_uid = str(claims["uid"])
     if user.firebase_uid and user.firebase_uid != firebase_uid:
         raise HTTPException(status_code=403, detail="Firebase identity does not match this FINN account")
+    if not user.firebase_uid:
+        user.firebase_uid = firebase_uid
 
     challenge = db.scalar(select(OperationChallenge).where(
         OperationChallenge.id == payload.challenge_id,
@@ -46,7 +49,7 @@ def complete_operation(payload: OperationCompleteRequest, db: Session = Depends(
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at <= utcnow():
         raise HTTPException(status_code=410, detail="Verification challenge has expired")
-    if challenge.attempts >= 3:
+    if challenge.attempts >= get_settings().otp_max_attempts:
         raise HTTPException(status_code=429, detail="Verification challenge has too many attempts")
     if not secrets.compare_digest(challenge.challenge_hash, hash_token(payload.challenge_token)):
         challenge.attempts += 1
