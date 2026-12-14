@@ -15,6 +15,7 @@ export default function VerifyOperation() {
   const type = params.get("type");
   const transferId = params.get("transfer_id");
   const challengeId = params.get("challenge_id");
+  const targetId = params.get("target_id");
   const challengeToken = params.get("challenge_token");
   const destinationNumber = params.get("destination_account_number");
   const nickname = params.get("nickname");
@@ -34,11 +35,14 @@ export default function VerifyOperation() {
       const body = {challenge_id:challengeId, challenge_token:challengeToken, firebase_id_token:token};
       let result;
       if (type === "transfer" && transferId) {
-        result = await api(`/transfers/${encodeURIComponent(transferId)}/confirm`, {method:"POST", body});
+        result = await api("/verification/complete", {method:"POST", body:{
+          ...body, operation_type:"transfer", target_id:transferId
+        }});
         setMessage(`Transfer ${result.reference} completed. Amount: ${result.amount} ${result.currency}.`);
       } else if (type === "beneficiary" && destinationNumber && nickname) {
-        result = await api("/beneficiaries/confirm", {method:"POST", body:{
-          ...body, destination_account_number:destinationNumber, nickname
+        result = await api("/verification/complete", {method:"POST", body:{
+          ...body, operation_type:"beneficiary_add", target_id:targetId,
+          destination_account_number:destinationNumber, nickname
         }});
         setMessage("Beneficiary verified and added to your FINN account.");
       } else {
