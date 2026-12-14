@@ -186,7 +186,7 @@ def prepare_beneficiary(
     challenge_id, challenge_token = _new_challenge(db, user, "beneficiary_add", destination.id)
     db.commit()
     return {"challenge_id": challenge_id, "challenge_token": challenge_token,
-            "purpose": "beneficiary_add", "expires_in": get_settings().otp_ttl_seconds,
+            "target_id": destination.id, "purpose": "beneficiary_add", "expires_in": get_settings().otp_ttl_seconds,
             "message": "Complete Firebase email-link verification to add this beneficiary."}
 
 
