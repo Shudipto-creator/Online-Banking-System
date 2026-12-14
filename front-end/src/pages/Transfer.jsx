@@ -10,16 +10,18 @@ export default function Transfer() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   useEffect(()=>{api("/accounts").then(r=>{setAccounts(r.items);if(r.items[0])setForm(v=>({...v,source_account_id:r.items[0].id}));}).catch(e=>setError(e.message));},[]);
 
   async function submit(event) {
     event.preventDefault(); setError(""); setMessage(""); setBusy(true);
     try {
       const prepared = await api("/transfers/prepare", {method:"POST", body:{
-        ...form, amount:form.amount, idempotency_key:crypto.randomUUID()
+        ...form, amount:form.amount, idempotency_key:idempotencyKey
       }});
       if (prepared.status === "completed") {
         setMessage(`This request was already completed. Reference: ${prepared.reference}`);
+        setIdempotencyKey(crypto.randomUUID());
         return;
       }
       if (prepared.verification_required) {
@@ -34,6 +36,7 @@ export default function Transfer() {
       } else {
         const receipt = await api(`/transfers/${encodeURIComponent(prepared.transfer_id)}/confirm`, {method:"POST",body:{}});
         setMessage(`Transfer completed. Reference: ${receipt.reference}. Amount: ${receipt.amount} ${receipt.currency}.`);
+        setIdempotencyKey(crypto.randomUUID());
       }
     } catch(err){setError(err.message || "Transfer could not be prepared");}
     finally{setBusy(false);}
@@ -51,7 +54,7 @@ export default function Transfer() {
         <div className="notice">Transfers of CNY 1,000 or more, or transfers that reach the configured daily verification threshold, require fresh Firebase email-link verification. Daily and per-transfer limits are enforced by the backend.</div>
         {error && <div className="error" role="alert">{error}</div>}
         {message && <div className="notice" role="status">{message}</div>}
-        <button className="button" disabled={busy || !accounts.length}>{busy?"Processing...":"Review and submit transfer"}</button>
+        <button className="button" disabled={busy || !accounts.length}>{busy?"Processing...":message.startsWith("A Firebase email")?"Resend verification link / retry":"Review and submit transfer"}</button>
       </form>
     </section>
   </>;
