@@ -34,7 +34,7 @@ flowchart TB
     Audit --> DB
 ```
 
-The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries, notifications, Bills page and Subscriptions page use the current API. Firebase email-link completion is handled by the primary portal's verification route. The statement analysis router stores normalized statement rows in PostgreSQL and scopes every read to the current user. The original AI chat remains outside the integrated API until its model provider and read only access policy are migrated.
+The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries, notifications, Bills page and Subscriptions page use the current API. Firebase email-link completion is handled by the primary portal's verification route. The statement analysis router stores normalized statement rows in PostgreSQL and scopes every read to the current user. The original PWA AI chat is restored as a separate read only assistant. Its API builds a bounded data snapshot from the authenticated customer's masked accounts, recent posted ledger entries and recent uploaded statement rows. It sends that context to a configured local LM Studio compatible model server. No hosted provider is enabled by default. The assistant has no database credentials or action tools, and cannot prepare or approve transfers, add beneficiaries or cancel subscriptions. Conversations are stored in PostgreSQL and scoped by user ID.
 
 ## Backend layers
 
@@ -116,6 +116,12 @@ The BillFlow router accepts UTF 8 CSV and TXT files up to 5 MiB. It parses the u
 The parser requires a transaction date, description and amount, or separate debit and credit columns. Ambiguous numeric dates, mixed currencies and more than two decimal places are rejected. Every bill lookup includes the authenticated user ID. The recurring payment detector groups outgoing rows by normalized merchant and currency, then checks the observed date interval and amount variation. Its output is an estimate from uploaded statement history, not evidence of a current merchant contract. The current course edition does not initiate subscription cancellations.
 
 The current audit response records basic parser and completeness checks and deliberately uses a review verdict when the currency is inferred. It is not a replacement for the earlier full document container, OCR and tampering analysis pipeline. PDF, XLSX, image and OCR ingestion are not enabled here.
+
+## Read only local assistant data flow
+
+The assistant router exposes status, chat and conversation read endpoints. All endpoints require an active customer session. The service queries account rows using the current user's owner ID, posted ledger entries through the user's accounts, and uploaded statement rows using the current user's ID. Account numbers are reduced to their last four digits before the data is passed to the model. The raw user question and a maximum of 12 earlier conversation messages are combined with this snapshot. The service calls the configured local OpenAI compatible `/v1/chat/completions` endpoint with no tools or function definitions.
+
+The local model URL is blank by default and configuration rejects non local hostnames. A model status check reads `/v1/models` and verifies that the configured model identifier is present. If no local server or matching model is available, chat returns HTTP 503 and the PWA displays a configuration message. Conversation history is stored as user and assistant text in PostgreSQL. Every query is scoped to both conversation ID and authenticated user ID. The assistant route does not call transfer, beneficiary or subscription action services.
 
 ## Authentication and session model
 
