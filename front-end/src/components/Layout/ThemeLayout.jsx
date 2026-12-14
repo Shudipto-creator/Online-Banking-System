@@ -53,7 +53,7 @@ export default function ThemeLayout() {
               C
             </span>
             <span className="font-display text-2xl leading-none tracking-wider text-[var(--text-primary)]">
-              CASHFLOW
+              FINN
             </span>
           </Link>
 
