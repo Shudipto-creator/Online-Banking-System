@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     login_lockout_minutes: int = 15
     operation_challenge_ttl_seconds: int = 180
     operation_challenge_max_attempts: int = 3
-    seed_admin_email: str = "admin@finn.local"
+    seed_admin_email: str = "admin@example.com"
+    seed_alice_email: str = "alice@example.com"
+    seed_bob_email: str = "bob@example.com"
     seed_admin_password: str = ""
     seed_customer_password: str = ""
     transfer_per_transaction_limit: Decimal = Decimal("20000.00")
