@@ -32,6 +32,15 @@ export default function ContactsPage() {
 
   useEffect(() => {
     loadBeneficiaries()
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadBeneficiaries()
+    }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [loadBeneficiaries])
 
   function openAddForm() {
@@ -69,6 +78,8 @@ export default function ContactsPage() {
       url.searchParams.set('nickname', normalizedNickname)
       url.searchParams.set('email', user?.email || '')
       url.searchParams.set('return_url', window.location.origin)
+      setAddFormOpen(false)
+      setPreparing(false)
       window.location.assign(url.toString())
     } catch (submitError) {
       setError(submitError.message || t('Could not prepare this beneficiary.'))
