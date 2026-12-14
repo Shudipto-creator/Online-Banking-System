@@ -63,3 +63,37 @@ def test_production_rejects_example_secret():
             frontend_url="https://app.example.com",
             cors_origins="https://app.example.com",
         )
+
+
+def test_local_ai_endpoint_defaults_to_disabled():
+    settings = Settings(_env_file=None)
+    assert settings.ai_base_url == ""
+    assert settings.ai_model == ""
+
+
+def test_local_ai_endpoint_accepts_lm_studio():
+    settings = Settings(
+        _env_file=None,
+        ai_base_url="http://127.0.0.1:1234/v1",
+        ai_model="local-model-id",
+    )
+    assert settings.ai_base_url == "http://127.0.0.1:1234/v1"
+    assert settings.ai_model == "local-model-id"
+
+
+def test_local_ai_endpoint_rejects_remote_provider():
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            ai_base_url="https://api.example.com/v1",
+            ai_model="hosted-model",
+        )
+
+
+def test_local_ai_endpoint_rejects_embedded_credentials():
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            ai_base_url="http://user:password@127.0.0.1:1234/v1",
+            ai_model="local-model-id",
+        )
