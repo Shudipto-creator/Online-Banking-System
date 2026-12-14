@@ -1,6 +1,6 @@
 """PostgreSQL persistence models for FINN's banking domain."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
 from sqlalchemy import (
@@ -185,7 +185,7 @@ class StatementImport(Base):
     file_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     row_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    date_range_start: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    date_range_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     date_range_end: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
     audit_metadata: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
@@ -205,7 +205,7 @@ class StatementTransaction(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     import_id: Mapped[str] = mapped_column(ForeignKey("statement_imports.id", ondelete="CASCADE"), index=True, nullable=False)
     source_row: Mapped[int] = mapped_column(Integer, nullable=False)
-    transaction_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
+    transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
     description: Mapped[str] = mapped_column(String(500), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
