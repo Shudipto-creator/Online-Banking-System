@@ -1,148 +1,44 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { register } from '../services/api';
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { authApi } from "../services/api";
+import { sendEmailLink } from "../firebase";
 
-const Register = () => {
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    confirmPassword: '',
-    company_name: '',
-  });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+export default function Register() {
+  const [form, setForm] = useState({full_name:"", email:"", phone:"", password:""});
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const update = (key) => (event) => setForm(value => ({...value,[key]:event.target.value}));
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    setLoading(true);
-
+  async function submit(event) {
+    event.preventDefault();
+    setError("");
+    setBusy(true);
     try {
-      await register({
-        email: formData.email,
-        password: formData.password,
-        company_name: formData.company_name,
-      });
-
-      navigate('/login', { state: { message: 'Registration successful. Please sign in.' } });
+      await authApi.register(form);
+      sessionStorage.setItem("finn_email_for_link", form.email.trim().toLowerCase());
+      await sendEmailLink(form.email.trim(), `${window.location.origin}/verify-email`);
+      setSent(true);
     } catch (err) {
-      console.error('Registration error:', err.response?.data);
-
-      let errorMessage = 'Registration failed';
-
-      if (err.response?.data?.detail) {
-        if (Array.isArray(err.response.data.detail)) {
-          errorMessage = err.response.data.detail
-            .map(e => `${e.loc.join('.')}: ${e.msg}`)
-            .join(', ');
-        } else if (typeof err.response.data.detail === 'string') {
-          errorMessage = err.response.data.detail;
-        }
-      } else if (err.response?.data?.message) {
-        errorMessage = err.response.data.message;
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
-
-      setError(errorMessage);
+      setError(err.message || "Registration could not be completed");
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
+  }
 
-  return (
-    <div className="grid-backdrop min-h-screen flex flex-col items-center justify-center gap-8 bg-[var(--bg-color)] px-6">
-      <Link to="/" className="flex items-center gap-2.5"><span className="flex h-6 w-6 items-center justify-center bg-[var(--primary-accent)] font-display text-base leading-none text-[#0a0a0a]">C</span><span className="font-display text-2xl leading-none tracking-wider text-[var(--text-primary)]">CASHFLOW</span></Link>
-      <div className="surface-card p-8 w-full max-w-md border border-[var(--border-color)]">
-        <h1 className="text-5xl text-[var(--text-primary)] text-center mb-8">Create a CASHFLOW account</h1>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)] mb-2">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className="input-field"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)] mb-2">Company Name</label>
-            <input
-              type="text"
-              name="company_name"
-              value={formData.company_name}
-              onChange={handleChange}
-              className="input-field"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)] mb-2">Password</label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              className="input-field"
-              required
-            />
-            <p className="text-xs text-[var(--text-muted)] mt-1">
-              Must be at least 8 characters with uppercase, lowercase, and number.
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)] mb-2">Confirm Password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              className="input-field"
-              required
-            />
-          </div>
-
-          {error && (
-            <div className="border border-[var(--negative-color)] bg-[rgba(248,113,113,0.08)] text-[var(--negative-color)] px-4 py-2 text-sm">
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-primary w-full py-3 px-6 text-sm font-medium uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Creating account...' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="text-center mt-6 text-sm text-[var(--text-secondary)]">
-          Already have an account?{' '}
-          <Link to="/login" className="text-[var(--primary-accent)] hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
-  );
-};
-
-export default Register;
+  return <div className="auth-page"><section className="auth-card">
+    <div className="auth-logo">FINN<span>.</span></div>
+    <h1>Create your account</h1>
+    <p>Register with your details. A bank administrator must approve your application.</p>
+    {sent ? <div className="notice">A Firebase email sign-in link has been requested for <strong>{form.email}</strong>. Open it on this device to verify ownership. After verification, your registration remains pending until an administrator approves it.</div> :
+    <form onSubmit={submit}>
+      <div className="field"><label>Full name</label><input value={form.full_name} onChange={update("full_name")} minLength="2" maxLength="120" required /></div>
+      <div className="field"><label>Email address</label><input type="email" value={form.email} onChange={update("email")} required /></div>
+      <div className="field"><label>Phone (optional)</label><input type="tel" value={form.phone} onChange={update("phone")} /></div>
+      <div className="field"><label>Password</label><input type="password" value={form.password} onChange={update("password")} minLength="10" maxLength="72" autoComplete="new-password" required /><span className="muted">At least 10 characters, including a letter and a digit.</span></div>
+      {error && <div className="error" role="alert">{error}</div>}
+      <button className="button" disabled={busy} style={{width:"100%"}}>{busy ? "Creating account..." : "Create account"}</button>
+    </form>}
+    <div className="auth-foot"><Link className="link" to="/login">Back to sign in</Link></div>
+  </section></div>;
+}
