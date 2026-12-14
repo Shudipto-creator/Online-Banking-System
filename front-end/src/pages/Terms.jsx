@@ -12,35 +12,35 @@ const Terms = () => {
         <section>
           <h2 className="font-mono text-sm font-semibold text-[var(--text-primary)] mb-3 uppercase tracking-wider">1. Acceptance of Terms</h2>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            By accessing or using CASHFLOW, you agree to be bound by these Terms and Conditions. If you do not agree, you may not use the service.
+            By accessing or using FINN, you agree to be bound by these Terms and Conditions. If you do not agree, you may not use the service.
           </p>
         </section>
 
         <section>
           <h2 className="font-mono text-sm font-semibold text-[var(--text-primary)] mb-3 uppercase tracking-wider">2. Account Registration</h2>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            You must register an account with a valid email address and password to use CASHFLOW. You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account.
+            You must register an account with a valid email address and password to use FINN. You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account.
           </p>
         </section>
 
         <section>
           <h2 className="font-mono text-sm font-semibold text-[var(--text-primary)] mb-3 uppercase tracking-wider">3. Use of Service</h2>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            You may use CASHFLOW to upload financial documents, run analyses, and generate reports for your own business purposes. You agree not to upload content that is unlawful, harmful, or that you do not have the right to share.
+            You may use FINN to upload financial documents, run analyses, and generate reports for your own business purposes. You agree not to upload content that is unlawful, harmful, or that you do not have the right to share.
           </p>
         </section>
 
         <section>
           <h2 className="font-mono text-sm font-semibold text-[var(--text-primary)] mb-3 uppercase tracking-wider">4. AI-Generated Insights</h2>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            CASHFLOW uses AI models to generate financial analysis, forecasts, and recommendations. These outputs are for informational purposes only and do not constitute professional financial, legal, or tax advice. You should consult with a qualified professional before making financial decisions based on this output.
+            FINN uses AI models to generate financial analysis, forecasts, and recommendations. These outputs are for informational purposes only and do not constitute professional financial, legal, or tax advice. You should consult with a qualified professional before making financial decisions based on this output.
           </p>
         </section>
 
         <section>
           <h2 className="font-mono text-sm font-semibold text-[var(--text-primary)] mb-3 uppercase tracking-wider">5. Limitation of Liability</h2>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            To the fullest extent permitted by law, CASHFLOW and its providers are not liable for any indirect, incidental, or consequential damages arising out of your use of or inability to use the service, including reliance on AI-generated insights.
+            To the fullest extent permitted by law, FINN and its providers are not liable for any indirect, incidental, or consequential damages arising out of your use of or inability to use the service, including reliance on AI-generated insights.
           </p>
         </section>
 
@@ -54,7 +54,7 @@ const Terms = () => {
         <section>
           <h2 className="font-mono text-sm font-semibold text-[var(--text-primary)] mb-3 uppercase tracking-wider">7. Governing Law</h2>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            These Terms are governed by and construed in accordance with the laws of the jurisdiction in which CASHFLOW is operated, without regard to conflict of law principles.
+            These Terms are governed by and construed in accordance with the laws of the jurisdiction in which FINN is operated, without regard to conflict of law principles.
           </p>
         </section>
 
