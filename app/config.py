@@ -20,8 +20,11 @@ class Settings(BaseSettings):
     session_absolute_timeout_hours: int = 8
     login_max_failed_attempts: int = 5
     login_lockout_minutes: int = 15
-    otp_ttl_seconds: int = 180
-    otp_max_attempts: int = 3
+    operation_challenge_ttl_seconds: int = 180
+    operation_challenge_max_attempts: int = 3
+    seed_admin_email: str = "admin@finn.local"
+    seed_admin_password: str = ""
+    seed_customer_password: str = ""
     transfer_per_transaction_limit: Decimal = Decimal("20000.00")
     transfer_daily_limit: Decimal = Decimal("50000.00")
     transfer_email_verification_threshold: Decimal = Decimal("1000.00")
