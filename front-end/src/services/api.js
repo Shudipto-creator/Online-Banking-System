@@ -38,6 +38,8 @@ export const authApi = {
   me: () => api("/auth/me"),
   logout: () => api("/auth/logout", { method: "POST" }),
   verifyEmail: (firebase_id_token) => api("/auth/verify-email", { method: "POST", body: { firebase_id_token } }),
+  updateProfile: (body) => api("/auth/me", { method: "PUT", body }),
+  changePassword: (body) => api("/auth/change-password", { method: "POST", body }),
 };
 
 export async function downloadStatement(accountId) {
