@@ -25,7 +25,7 @@ export function useSignedBankingApi() {
    */
   const registerPublicKey = useCallback(async () => {
     const pubB64 = await getClientPublicKeyB64();
-    localStorage.setItem("cashflow-client-pubkey", pubB64);
+    localStorage.setItem("finn-client-pubkey", pubB64);
     return pubB64;
   }, []);
 
@@ -37,7 +37,7 @@ export function useSignedBankingApi() {
     // because getClientKeyPair checks _keyPair and regenerates if null.
     // We clear IndexedDB to force a fresh key pair.
     return new Promise((resolve, reject) => {
-      const req = indexedDB.deleteDatabase("cashflow-banking");
+      const req = indexedDB.deleteDatabase("finn-banking");
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
