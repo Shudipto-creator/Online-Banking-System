@@ -268,14 +268,29 @@ def prepare_transfer(
         if existing.status == "completed":
             return {"transfer_id": existing.id, "reference": existing.reference,
                     "status": existing.status, "verification_required": False}
-        existing_challenge = db.scalar(select(OperationChallenge).where(
-            OperationChallenge.user_id == user.id, OperationChallenge.purpose == "transfer",
-            OperationChallenge.target_id == existing.id, OperationChallenge.consumed_at.is_(None),
-            OperationChallenge.expires_at > utcnow()
-        ))
-        if existing_challenge:
-            raise HTTPException(status_code=409, detail="A transfer verification challenge is already pending")
+        now = utcnow()
+        history = db.scalars(select(OperationChallenge).where(
+            OperationChallenge.user_id == user.id,
+            OperationChallenge.purpose == "transfer",
+            OperationChallenge.target_id == existing.id,
+        ).order_by(OperationChallenge.created_at.desc()).with_for_update()).all()
+        recent_count = 0
+        for old_challenge in history:
+            created_at = old_challenge.created_at
+            if created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=timezone.utc)
+            if created_at >= now - timedelta(hours=1):
+                recent_count += 1
+            if old_challenge.consumed_at is None:
+                # Invalidate earlier links before issuing a replacement challenge.
+                old_challenge.consumed_at = now
+        if recent_count >= 5:
+            db.rollback()
+            raise HTTPException(status_code=429, detail="Too many verification link requests for this transfer. Try again later.")
         challenge_id, challenge_token = _new_challenge(db, user, "transfer", existing.id)
+        append_audit(db, actor_id=user.id, event_type="transfer.challenge_reissued",
+                     entity_type="transfer", entity_id=existing.id,
+                     details={"prior_challenges": recent_count})
         db.commit()
         return {"transfer_id": existing.id, "reference": existing.reference, "status": existing.status,
                 "verification_required": True, "challenge_id": challenge_id, "challenge_token": challenge_token,
