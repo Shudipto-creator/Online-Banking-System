@@ -21,9 +21,10 @@ From the repository root:
 3. Set SEED_ADMIN_PASSWORD and SEED_CUSTOMER_PASSWORD to unique demo-only passwords of at least 12 characters.
 4. Set SEED_ADMIN_EMAIL, SEED_ALICE_EMAIL and SEED_BOB_EMAIL to email addresses controlled by the presenter if live Firebase sign-in will be shown.
 5. Set FIREBASE_PROJECT_ID to the Firebase project ID.
-6. Configure Google Application Default Credentials or a Firebase service-account file located outside the repository. The credential file must never be committed.
+6. Install Google Cloud CLI and run `gcloud init`, followed by `gcloud auth application-default login`. Leave `GOOGLE_APPLICATION_CREDENTIALS` unset. The Firebase Admin SDK uses ADC. Do not create or download a service-account key for local development.
 7. Copy front-end/.env.example to front-end/.env and enter the Firebase web app values.
-8. Add http://localhost:5173 to Firebase Authentication's authorized domains.
+8. Add `localhost` to Firebase Authentication's authorized domains.
+9. For production on Google Cloud, attach a dedicated least-privileged service account to the runtime. For workloads outside Google Cloud, use Workload Identity Federation.
 
 ## 4. Start the application
 
@@ -37,10 +38,18 @@ python -m scripts.seed_demo
 uvicorn app.main:app --reload
 ~~~
 
-In a second terminal:
+In a second terminal, start the primary portal:
 
 ~~~bash
 cd front-end
+npm install
+npm run dev
+~~~
+
+The preserved FINN PWA runs separately on port 5174:
+
+~~~bash
+cd web-app
 npm install
 npm run dev
 ~~~
