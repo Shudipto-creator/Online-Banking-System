@@ -45,7 +45,7 @@ def complete_operation(payload: OperationCompleteRequest, db: Session = Depends(
     if payload.operation_type == "transfer":
         transfer = db.scalar(select(Transfer).where(
             Transfer.id == payload.target_id, Transfer.created_by == user.id
-        ).with_for_update())
+        ))
         if not transfer:
             raise HTTPException(status_code=404, detail="Pending transfer was not found")
         # Cumulative daily risk can also require email proof, even when a single
