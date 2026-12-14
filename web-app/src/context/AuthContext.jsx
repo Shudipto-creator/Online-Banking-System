@@ -2,19 +2,46 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import * as api from '../services/api.js'
 
 const AuthContext = createContext(null)
+const COOKIE_SESSION = 'cookie-session'
+
+function normalizeUser(user) {
+  if (!user) return null
+  return {
+    ...user,
+    user_id: user.id || user.user_id,
+    company_name: user.full_name || user.company_name || user.email,
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem('token'))
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('user') || 'null') } catch { return null }
-  })
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
 
-  // The API layer clears a stale JWT when the server rejects it with 401.
-  // Mirror that in React state so protected pages hand control back to sign-in.
+  useEffect(() => {
+    let active = true
+    // Remove credentials from the previous bearer-token PWA implementation.
+    // FINN now keeps its session in an HttpOnly cookie that JavaScript cannot read.
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+
+    api.getCurrentUser()
+      .then((currentUser) => {
+        if (active) setUser(normalizeUser(currentUser))
+      })
+      .catch(() => {
+        if (active) setUser(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => { active = false }
+  }, [])
+
   useEffect(() => {
     const onExpired = () => {
-      setToken(null)
       setUser(null)
+      setLoading(false)
     }
     window.addEventListener(api.SESSION_EXPIRED_EVENT, onExpired)
     return () => window.removeEventListener(api.SESSION_EXPIRED_EVENT, onExpired)
@@ -22,24 +49,33 @@ export function AuthProvider({ children }) {
 
   async function signIn(email, password) {
     const result = await api.login(email, password)
-    setToken(result.access_token)
-    setUser(result.user)
-    localStorage.setItem('token', result.access_token)
-    localStorage.setItem('user', JSON.stringify(result.user))
+    const signedInUser = normalizeUser(result.user)
+    setUser(signedInUser)
+    return signedInUser
   }
 
   async function signUp(data) {
     return api.register(data)
   }
 
-  function signOut() {
-    setToken(null)
-    setUser(null)
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
+  async function signOut() {
+    try {
+      await api.logout()
+    } finally {
+      setUser(null)
+    }
   }
 
-  const value = useMemo(() => ({ token, user, isAuthenticated: Boolean(token), signIn, signUp, signOut }), [token, user])
+  const value = useMemo(() => ({
+    token: user ? COOKIE_SESSION : null,
+    user,
+    loading,
+    isAuthenticated: Boolean(user),
+    signIn,
+    signUp,
+    signOut,
+  }), [user, loading])
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
