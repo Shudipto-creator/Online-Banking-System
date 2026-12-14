@@ -79,3 +79,21 @@ class ChallengeCompleteRequest(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     phone: str | None = Field(default=None, max_length=32)
+
+class TransferConfirmRequest(BaseModel):
+    challenge_id: str | None = None
+    challenge_token: str | None = None
+    firebase_id_token: str | None = None
+
+
+class BeneficiaryPrepareRequest(BaseModel):
+    destination_account_number: str = Field(min_length=6, max_length=24)
+    nickname: str = Field(min_length=1, max_length=80)
+
+
+class BeneficiaryConfirmRequest(BaseModel):
+    destination_account_number: str = Field(min_length=6, max_length=24)
+    nickname: str = Field(min_length=1, max_length=80)
+    challenge_id: str
+    challenge_token: str
+    firebase_id_token: str = Field(min_length=20)
