@@ -1,0 +1,117 @@
+# FINN demonstration and viva runbook
+
+## 1. Demonstration boundary
+
+Use synthetic accounts and test identities only. FINN is an educational banking prototype. It must not be connected to real funds or used to store real financial data.
+
+## 2. Local prerequisites
+
+- Python 3.11 or later.
+- Node.js 22 or later.
+- Docker Desktop or Docker Engine with Compose.
+- A Firebase project on the Spark plan with Email/Password and Email link sign-in enabled.
+- A test email inbox controlled by the presenter for Firebase demonstrations.
+
+## 3. Configure the environment
+
+From the repository root:
+
+1. Copy .env.example to .env.
+2. Set SECRET_KEY to a random value of at least 32 characters.
+3. Set SEED_ADMIN_PASSWORD and SEED_CUSTOMER_PASSWORD to unique demo-only passwords of at least 12 characters.
+4. Set SEED_ADMIN_EMAIL, SEED_ALICE_EMAIL and SEED_BOB_EMAIL to email addresses controlled by the presenter if live Firebase sign-in will be shown.
+5. Set FIREBASE_PROJECT_ID to the Firebase project ID.
+6. Configure Google Application Default Credentials or a Firebase service-account file located outside the repository. The credential file must never be committed.
+7. Copy front-end/.env.example to front-end/.env and enter the Firebase web app values.
+8. Add http://localhost:5173 to Firebase Authentication's authorized domains.
+
+## 4. Start the application
+
+~~~bash
+docker compose up -d db
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+python -m scripts.seed_demo
+uvicorn app.main:app --reload
+~~~
+
+In a second terminal:
+
+~~~bash
+cd front-end
+npm install
+npm run dev
+~~~
+
+Open http://localhost:5173. API documentation is available at http://localhost:8000/docs in development mode.
+
+The Docker Compose API service can also apply migrations on startup. For the classroom demonstration, the explicit migration command makes the schema step visible.
+
+## 5. Demo identities
+
+The seed script reads the following configuration from .env:
+- SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD.
+- SEED_ALICE_EMAIL and SEED_CUSTOMER_PASSWORD.
+- SEED_BOB_EMAIL and SEED_CUSTOMER_PASSWORD.
+
+Alice has two synthetic accounts. Bob has one synthetic account. The seed script also creates synthetic opening ledger entries and 15 internal transfer records. The exact email addresses are configurable.
+
+## 6. Suggested demonstration sequence
+
+**Part A: Customer onboarding**
+1. Open the registration route.
+2. Register a new customer using a test email inbox.
+3. Explain why the user is created as pending.
+4. Open the Firebase email link and finish email verification.
+5. Explain that email ownership and administrator approval are separate controls.
+
+**Part B: Administrator approval**
+1. Sign in as the configured administrator.
+2. Open the registration queue.
+3. Approve the verified test customer.
+4. Show that FINN creates an active account and records the action in the audit log.
+
+**Part C: Customer dashboard**
+1. Sign in as the approved customer.
+2. Show masked account numbers and balances.
+3. Open transaction history.
+4. Download the CSV statement.
+
+**Part D: Internal transfer**
+1. Prepare a small transfer below the configured email-verification threshold.
+2. Show the pending state and then the completed receipt.
+3. Prepare a transfer at or above the threshold, or one that crosses the projected daily threshold.
+4. Show the Firebase email link and complete verification.
+5. Show the transfer receipt and updated balances.
+6. Explain idempotency, row locks, atomic commit and ledger entries.
+
+**Part E: Administrator controls**
+1. Freeze an account and show that it cannot participate in a transfer.
+2. Unfreeze it.
+3. Inspect the banking limits.
+4. Run audit-chain verification and account-to-ledger reconciliation.
+
+## 7. Viva topics to prepare
+
+1. Why is PostgreSQL used instead of SQLite?
+2. Why is Decimal used for money?
+3. How does the transfer service avoid partial debit and credit?
+4. What does SELECT FOR UPDATE prevent?
+5. How does an idempotency key work?
+6. What does Firebase verify, and what does the FINN challenge verify?
+7. Why is email-link authentication not called a six-digit OTP?
+8. How is a session token protected in the browser?
+9. How can an administrator freeze an account?
+10. What is the difference between a ledger and a current balance?
+11. How does the audit hash chain work?
+12. What security and regulatory work would be required before a real bank deployment?
+
+## 8. Before submitting
+
+- Run the current GitHub Actions workflow and confirm every job passes on the final commit.
+- Run the live Firebase email-link demonstration with a controlled inbox.
+- Check the final branch contains the report, presentation outline, tests, UML and project management files.
+- Confirm .env, Firebase credential files, local databases and real customer data are not committed.
+- Be prepared to explain and modify the submitted code without relying on the AI assistant.
