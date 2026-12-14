@@ -60,9 +60,6 @@ export default function App() {
 
   if (!isAuthenticated) return <AuthPage />
   return <main className={`app-shell ${active === 'cfo-ai' ? 'chat-mode' : ''}`}>
-    <div role="note" style={{background:"#fff3d9",color:"#604719",padding:"10px 16px",fontSize:12,textAlign:"center",borderBottom:"1px solid #e6d5ab"}}>
-      FINN companion PWA demonstration workspace. This preserved screen uses legacy demo data and is not connected to the FINN PostgreSQL account ledger. Do not enter real personal or financial information.
-    </div>
     <AppHeader onHome={() => navigate('home')} onNotify={() => notify('You’re all caught up.')} />
     <div className="screen-panel" hidden={active !== 'home'}><HomePage onNavigate={navigate} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'contacts'}><ContactsPage onNotice={notify} /></div>
