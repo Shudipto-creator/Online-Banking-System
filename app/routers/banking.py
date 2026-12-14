@@ -338,6 +338,7 @@ def prepare_transfer(
         source_account_id=source.id, destination_account_id=destination.id,
         amount=payload.amount, currency=source.currency, description=payload.description.strip(),
         idempotency_key=payload.idempotency_key, status="pending",
+        requires_verification=risk_required,
     )
     db.add(transfer)
     db.flush()
@@ -373,10 +374,7 @@ def confirm_transfer(
         OperationChallenge.consumed_at.is_(None),
         OperationChallenge.expires_at > utcnow(),
     ))
-    verification_required = (
-        transfer.amount >= read_limit(db, "email_verification_threshold")
-        or pending_challenge is not None
-    )
+    verification_required = transfer.requires_verification or pending_challenge is not None
     if verification_required:
         if not payload.challenge_id or not payload.challenge_token or not payload.firebase_id_token:
             raise HTTPException(status_code=403, detail="Fresh email-link verification is required")
