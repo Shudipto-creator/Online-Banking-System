@@ -30,6 +30,8 @@ This project is a course prototype. It is not ready to handle real customer fund
 - Security requirements for browser caching, CSP, dependency scans, software bill of materials and deployment provenance.
 - Privacy policy, retention/deletion controls, consent, legal review and accessibility review.
 
-## Secrets
+## Secrets and workload identity
 
-Never commit `.env`, Firebase service account JSON, database passwords, private keys, real account data, or real customer information. The CI secret is a disposable test value only.
+The backend uses Google Application Default Credentials through Firebase Admin SDK. Local developers should authenticate with `gcloud auth application-default login`. On Google Cloud, attach a dedicated least-privileged service account to the runtime. For supported external workloads, use Workload Identity Federation. Avoid user-managed service-account private keys. Do not store credentials in PostgreSQL, frontend bundles, source control, container images, or application logs. `GOOGLE_APPLICATION_CREDENTIALS` should be used only for an ADC credential configuration when required, such as an external-account federation configuration, not as a routine service-account-key path.
+
+Never commit `.env`, Firebase service-account private keys, database passwords, real account data, or real customer information. The CI secret is a disposable test value only.

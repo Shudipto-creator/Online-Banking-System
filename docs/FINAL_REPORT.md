@@ -19,7 +19,7 @@ Online banking systems coordinate personal identity, account ownership, balances
 
 The project goal was to build a course-scale prototype that demonstrates these concerns while remaining possible to install and explain in a university setting. The scope is restricted to accounts that exist inside FINN. This avoids implying that the prototype can settle real payments. All account numbers, balances and transactions used in development are synthetic.
 
-The new repository uses the FINN project as a technical starting point. The retained React and PWA workspaces are preserved. The integrated course application is the React frontend in the front-end directory and the FastAPI service in the app directory. Previous collaborative material is disclosed in the contribution record rather than being presented as new work created from scratch.
+The new repository uses the FINN project as a technical starting point. Both React workspaces are preserved. The primary portal in `front-end/` and the restored PWA in `web-app/` now use the same FastAPI service and PostgreSQL banking data for their integrated banking flows. Previous collaborative material is disclosed in the contribution record rather than being presented as new work created from scratch.
 
 ## 2. Requirements engineering
 
@@ -69,11 +69,11 @@ The ledger is append-only through PostgreSQL triggers. The administrator reconci
 
 The backend uses Python 3.11 or later, FastAPI, Pydantic, SQLAlchemy 2, Alembic and psycopg 3. PostgreSQL 16 is the only supported application database. The configuration explicitly rejects SQLite URLs. Docker Compose starts the local database, while migrations create and update the schema.
 
-The primary interface uses React 18, Vite and React Router. The integrated customer pages cover registration, email verification, login, account dashboard, transfers, beneficiaries and profile details. The administrator page covers registration review, account controls, limit configuration, audit verification and reconciliation.
+The primary interface uses React 18, Vite and React Router. Its customer pages cover registration, email verification, login, account dashboard, transfers, beneficiaries and profile details. The administrator page covers registration review, account controls, limit configuration, audit verification and reconciliation. The original FINN PWA design is restored and connected to the same backend for login, account balances, transaction activity, internal transfers, beneficiaries and notifications. The PWA opens the primary portal to complete Firebase email-link verification.
 
-The existing web-app workspace is retained as a companion PWA. It is kept separate from the integrated banking portal because some of its data providers and routes still use earlier demo behavior. It must not be represented as a fully integrated banking client until those services are migrated to the current API and covered by integration tests.
+The PWA's core banking flows use the current API and cookie session. The original CFO chat, bills analysis and subscriptions screens are retained visually, but their old service endpoints have not been migrated to this backend. They are legacy features, not part of the verified banking feature set. The current CI builds both React applications, but browser level end to end tests across the PWA and Firebase verification route remain future work.
 
-The repository contains an example environment file, a Dockerfile, Docker Compose configuration, database role setup guidance, synthetic demo seed data, reset and preflight scripts, and GitHub Actions CI. Credentials and Firebase service-account files are excluded from version control.
+The repository contains an example environment file, a Dockerfile, Docker Compose configuration, database role setup guidance, synthetic demo seed data, reset and preflight scripts, and GitHub Actions CI. Credentials and Firebase service-account private keys are excluded from version control. The Firebase Admin SDK uses Application Default Credentials: local gcloud credentials, an attached Google Cloud service identity, or Workload Identity Federation where supported.
 
 ## 8. Testing and quality assurance
 
@@ -95,7 +95,7 @@ FINN does not connect to external financial institutions. It does not perform se
 
 A real service would require a regulated banking or payment partner, legal and regulatory approvals, formal threat modelling, security testing, stronger fraud controls, managed secrets, key rotation, database backup and restore testing, monitoring, incident response, privacy and retention controls, operational support and a tested disaster recovery plan. The current security documentation lists these blockers.
 
-Future course development could add more extensive beneficiary tests, transfer reversal using compensating ledger entries, a richer statement filter interface, improved profile security, notification presentation, a dedicated CSRF strategy for the selected deployment topology, and a full API integration of the retained PWA.
+Future course development could add browser level end to end tests for both React clients, a migration of the legacy CFO chat, bills analysis and subscriptions services, transfer reversal using compensating ledger entries, a richer statement filter interface, improved profile security, a dedicated CSRF strategy for the selected deployment topology, and independent security testing.
 
 ## 11. Conclusion
 

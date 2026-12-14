@@ -11,60 +11,64 @@ export function refreshDemoBankData() {
   window.dispatchEvent(new Event('finn:bank-data-refresh'))
 }
 
-function loadBankData(token, force = false) {
-  if (!force && bankDataByToken.has(token)) return Promise.resolve(bankDataByToken.get(token))
-  if (!force && bankRequestsByToken.has(token)) return bankRequestsByToken.get(token)
-  if (force && bankRefreshRequestsByToken.has(token)) return bankRefreshRequestsByToken.get(token)
+function loadBankData(token, cacheKey = token, force = false) {
+  if (!force && bankDataByToken.has(cacheKey)) return Promise.resolve(bankDataByToken.get(cacheKey))
+  if (!force && bankRequestsByToken.has(cacheKey)) return bankRequestsByToken.get(cacheKey)
+  if (force && bankRefreshRequestsByToken.has(cacheKey)) return bankRefreshRequestsByToken.get(cacheKey)
 
-  const version = (bankDataVersionsByToken.get(token) || 0) + 1
-  bankDataVersionsByToken.set(token, version)
+  const version = (bankDataVersionsByToken.get(cacheKey) || 0) + 1
+  bankDataVersionsByToken.set(cacheKey, version)
   const request = getDemoBankData(token, 500)
     .then((result) => {
-      if (bankDataVersionsByToken.get(token) === version) bankDataByToken.set(token, result)
+      if (bankDataVersionsByToken.get(cacheKey) === version) bankDataByToken.set(cacheKey, result)
       return result
     })
     .finally(() => {
-      if (bankRequestsByToken.get(token) === request) bankRequestsByToken.delete(token)
-      if (bankRefreshRequestsByToken.get(token) === request) bankRefreshRequestsByToken.delete(token)
+      if (bankRequestsByToken.get(cacheKey) === request) bankRequestsByToken.delete(cacheKey)
+      if (bankRefreshRequestsByToken.get(cacheKey) === request) bankRefreshRequestsByToken.delete(cacheKey)
     })
-  if (force) bankRefreshRequestsByToken.set(token, request)
-  else bankRequestsByToken.set(token, request)
+  if (force) bankRefreshRequestsByToken.set(cacheKey, request)
+  else bankRequestsByToken.set(cacheKey, request)
   return request
 }
 
 export function useDemoBankData() {
-  const { token } = useAuth()
+  const { token, user } = useAuth()
+  // The cookie session marker is shared by every logged in customer. Cache
+  // banking data by the authenticated FINN user ID as well, never by the
+  // cookie sentinel alone.
+  const cacheKey = token && user?.id ? `${user.id}:${token}` : token
   const [state, setState] = useState(() => ({
-    token,
-    data: token ? bankDataByToken.get(token) || null : null,
-    loading: token ? !bankDataByToken.has(token) : false,
+    token: cacheKey,
+    data: cacheKey ? bankDataByToken.get(cacheKey) || null : null,
+    loading: cacheKey ? !bankDataByToken.has(cacheKey) : false,
     error: '',
   }))
 
   useEffect(() => {
     let active = true
     if (!token) {
-      setState({ token, data: null, loading: false, error: '' })
+      setState({ token: cacheKey, data: null, loading: false, error: '' })
       return () => { active = false }
     }
 
     let lastRefresh = 0
     const load = (force = false, showLoading = false) => {
       if (showLoading) {
-        setState((current) => current.token === token
+        setState((current) => current.token === cacheKey
           ? { ...current, loading: true, error: '' }
           : current)
-      } else if (!bankDataByToken.has(token)) {
-        setState({ token, data: null, loading: true, error: '' })
+      } else if (!bankDataByToken.has(cacheKey)) {
+        setState({ token: cacheKey, data: null, loading: true, error: '' })
       }
-      loadBankData(token, force)
+      loadBankData(token, cacheKey, force)
         .then((data) => {
-          if (active) setState({ token, data, loading: false, error: '' })
+          if (active) setState({ token: cacheKey, data, loading: false, error: '' })
         })
         .catch((err) => {
           if (active) setState((current) => ({
             ...current,
-            token,
+            token: cacheKey,
             loading: false,
             error: err.message || 'Could not load demo bank data.',
           }))
@@ -81,11 +85,11 @@ export function useDemoBankData() {
       if (document.visibilityState === 'visible') refresh()
     }
 
-    load(false, true)
+    load(true, true)
     window.addEventListener('finn:bank-data-refresh', refresh)
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', onVisibilityChange)
-    const refreshInterval = window.setInterval(refresh, 5000)
+    const refreshInterval = window.setInterval(refresh, 15000)
     return () => {
       active = false
       window.clearInterval(refreshInterval)
@@ -93,11 +97,11 @@ export function useDemoBankData() {
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [token])
+  }, [token, cacheKey])
 
-  return state.token === token
+  return state.token === cacheKey
     ? state
-    : { token, data: null, loading: Boolean(token), error: '' }
+    : { token: cacheKey, data: null, loading: Boolean(token), error: '' }
 }
 
 export function accountRows(data) {

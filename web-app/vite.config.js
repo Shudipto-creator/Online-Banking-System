@@ -43,6 +43,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: '0.0.0.0',
+    port: 5174,
     // Fail loudly if the port is taken instead of silently moving to 5174,
     // which would leave the user on a URL the backend proxy never served.
     strictPort: true,
@@ -50,6 +51,7 @@ export default defineConfig({
   },
   preview: {
     host: '0.0.0.0',
+    port: 4174,
     strictPort: true,
     proxy: apiProxy,
   },

@@ -13,10 +13,9 @@ class Settings(BaseSettings):
     debug: bool = False
     secret_key: str = "development-only-change-this-secret-key"
     database_url: str = "postgresql+psycopg://finn:finn_dev_only@localhost:5432/finn"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
     frontend_url: str = "http://localhost:5173"
     firebase_project_id: str = ""
-    google_application_credentials: str = ""
     session_idle_timeout_minutes: int = 10
     session_absolute_timeout_hours: int = 8
     login_max_failed_attempts: int = 5

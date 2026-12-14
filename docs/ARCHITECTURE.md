@@ -11,7 +11,7 @@ flowchart TB
     Customer[Customer browser]
     Admin[Administrator browser]
     React[React customer and admin portal]
-    PWA[Retained FINN PWA workspace]
+    PWA[Original FINN progressive web app]
     API[FastAPI REST API]
     Auth[Authentication and session service]
     Domain[Account, beneficiary and transfer services]
@@ -21,7 +21,8 @@ flowchart TB
     DB[(PostgreSQL)]
     Customer --> React
     Admin --> React
-    PWA -. retained companion workspace .-> API
+    PWA -->|HTTPS, HttpOnly session cookie| API
+    PWA -->|Open operation verification route| React
     React -->|HTTPS, HttpOnly session cookie| API
     API --> Auth
     API --> Domain
@@ -33,7 +34,7 @@ flowchart TB
     Audit --> DB
 ```
 
-The retained `web-app/` workspace is preserved. The primary integrated application is `front-end/`. The PWA's legacy demo-data flows must not be represented as live account data unless they are connected to the FINN API and covered by tests.
+The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries and notifications use the current API. Firebase email-link completion is handled by the primary portal's verification route. The PWA's legacy CFO chat, bills analysis and subscriptions screens remain outside the integrated banking API.
 
 ## Backend layers
 
@@ -113,4 +114,4 @@ The email-link flow is not a six-digit email OTP. An additional FINN challenge b
 
 ## Deployment boundary
 
-For a real deployment, put the React application and API on a same-site HTTPS origin (for example, `app.example.com` and `api.example.com`), configure exact CORS origins, use managed PostgreSQL with backups and point-in-time recovery, use a managed identity for Firebase Admin access, and send logs to a protected central service. Independent security review, penetration testing, legal review and regulatory approval are outside this course repository.
+Firebase Admin uses Google Application Default Credentials. Local development uses `gcloud auth application-default login`; Google Cloud workloads should use a dedicated attached service account; supported external workloads should use Workload Identity Federation. Do not store service-account private keys in PostgreSQL. For a real deployment, put both React clients and the API behind a same-site HTTPS topology, configure exact CORS origins, use managed PostgreSQL with backups and point-in-time recovery, use a managed identity for Firebase Admin access, and send logs to a protected central service. Independent security review, penetration testing, legal review and regulatory approval are outside this course repository.

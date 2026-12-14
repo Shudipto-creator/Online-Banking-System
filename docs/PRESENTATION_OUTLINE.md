@@ -134,7 +134,7 @@ Visual: Gantt baseline and risk table.
 - No KYC/AML or regulatory approval.
 - No independent security audit or penetration test.
 - Firebase Spark email quota is low-volume.
-- Retained PWA is separate and not fully integrated with the current banking API.
+- Both React interfaces use the same PostgreSQL banking API for the core banking features. The PWA's legacy AI chat, bills and subscriptions services are not yet migrated.
 
 Visual: Scope boundary and future improvement plan.
 
