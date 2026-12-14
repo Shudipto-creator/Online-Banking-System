@@ -32,6 +32,22 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 - `docs/`: architecture, decisions, project records and submission notes.
 - `scripts/`: database bootstrap, demo seed and verification helpers.
 
+## Engineering and submission documentation
+
+- docs/REQUIREMENTS.md: functional and non-functional requirements with traceability.
+- docs/USE_CASES.md: actors, use cases, user stories and acceptance criteria.
+- docs/ARCHITECTURE.md: system architecture, data model and transfer sequence.
+- docs/UML_DIAGRAM_GUIDE.md: UML and activity diagram specifications.
+- docs/PROJECT_MANAGEMENT.md: work breakdown, schedule, milestones and risks.
+- docs/TEST_PLAN.md: test strategy and acceptance matrix.
+- docs/TEST_RESULTS.md: automated result tied to a specific commit SHA.
+- docs/API_REFERENCE.md: implemented REST API routes.
+- docs/FINAL_REPORT.md: complete software engineering project report.
+- docs/PRESENTATION_OUTLINE.md: 14-slide final presentation plan.
+- docs/DEMO_SCRIPT.md: setup, demonstration steps and viva topics.
+- docs/SECURITY.md: implemented controls and remaining production blockers.
+- docs/CONTRIBUTIONS.md and docs/AI_USAGE_LOG.md: prior-work and AI assistance disclosure.
+
 ## Local development
 
 1. Install Docker Desktop or Docker Engine with Compose.
@@ -39,9 +55,10 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 3. Start PostgreSQL with `docker compose up -d db`.
 4. Create a Python 3.11 virtual environment and install `requirements.txt`.
 5. Run `alembic upgrade head`.
-6. Run `python -m scripts.seed_demo` to insert synthetic demo data.
-7. Start the API with `uvicorn app.main:app --reload`.
-8. In another terminal, run `cd front-end && npm install && npm run dev`.
+6. Set `SEED_ADMIN_EMAIL`, `SEED_ALICE_EMAIL`, `SEED_BOB_EMAIL`, `SEED_ADMIN_PASSWORD` and `SEED_CUSTOMER_PASSWORD` in `.env`. Use valid email addresses you control if you plan to demonstrate Firebase verification, and unique demo-only passwords of at least 12 characters.
+7. Run `python -m scripts.seed_demo` to insert synthetic demo data.
+8. Start the API with `uvicorn app.main:app --reload`.
+9. In another terminal, run `cd front-end && npm install && npm run dev`.
 
 API documentation is available at `http://localhost:8000/docs`. Run tests with `pytest`.
 
@@ -63,4 +80,4 @@ This repository is a course edition informed by the earlier public FINN reposito
 
 ## Status
 
-Implementation is in progress. Feature and quality status must be updated only after the corresponding code and tests have been run.
+The course edition is under active verification. See GitHub Actions for the most recent automated build and test results. Do not describe it as production certified or suitable for real customer funds.

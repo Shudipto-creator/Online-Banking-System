@@ -1,0 +1,116 @@
+# FINN system architecture
+
+## System boundary
+
+FINN is a course-scale online banking prototype for synthetic data. It supports account registration, email verification, administrator approval, customer account views, internal transfers, beneficiaries, and administrative oversight. It does not connect to external payment rails, card networks, clearing systems, real identity providers, or real customer funds.
+
+## Container and component view
+
+```mermaid
+flowchart TB
+    Customer[Customer browser]
+    Admin[Administrator browser]
+    React[React customer and admin portal]
+    PWA[Retained FINN PWA workspace]
+    API[FastAPI REST API]
+    Auth[Authentication and session service]
+    Domain[Account, beneficiary and transfer services]
+    Risk[Risk policy and verification challenge]
+    Audit[Audit and notification observers]
+    Firebase[Firebase Authentication]
+    DB[(PostgreSQL)]
+    Customer --> React
+    Admin --> React
+    PWA -. retained companion workspace .-> API
+    React -->|HTTPS, HttpOnly session cookie| API
+    API --> Auth
+    API --> Domain
+    Domain --> Risk
+    Risk --> Firebase
+    Auth --> Firebase
+    Auth --> DB
+    Domain --> DB
+    Audit --> DB
+```
+
+The retained `web-app/` workspace is preserved. The primary integrated application is `front-end/`. The PWA's legacy demo-data flows must not be represented as live account data unless they are connected to the FINN API and covered by tests.
+
+## Backend layers
+
+- Routers define HTTP endpoints, parse requests and map domain errors to HTTP status codes.
+- Pydantic schemas validate input and define response shapes.
+- Dependencies enforce customer and administrator authentication.
+- Repositories isolate account and transfer retrieval patterns.
+- Services enforce transfer rules, risk policy, limits and Firebase token verification.
+- Event observers create audit records and customer notifications after a completed transfer.
+- SQLAlchemy models map the domain to PostgreSQL.
+- Alembic manages schema changes.
+
+## Transfer sequence
+
+```mermaid
+sequenceDiagram
+    actor C as Customer
+    participant UI as React
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    participant FB as Firebase Auth
+    C->>UI: Enter source, recipient and amount
+    UI->>API: POST /transfers/prepare
+    API->>DB: Validate owner, status, currency, limits and idempotency
+    API->>DB: Persist pending transfer and challenge when needed
+    API-->>UI: Transfer reference and verification requirement
+    alt Email proof required
+        UI->>FB: Send Firebase email sign-in link
+        FB-->>C: Email link
+        C->>FB: Complete email-link sign-in
+        FB-->>UI: Firebase ID token
+        UI->>API: POST /verification/complete
+        API->>FB: Verify ID token and email claims
+        API->>DB: Lock challenge, accounts and transfer
+    else No additional email proof required
+        UI->>API: POST /transfers/{id}/confirm
+        API->>DB: Lock accounts and transfer
+    end
+    API->>DB: Debit, credit, append ledger, audit and notification
+    API-->>UI: Completed receipt
+    UI-->>C: Show receipt
+```
+
+## Persistence model
+
+```mermaid
+erDiagram
+    USERS ||--o{ ACCOUNTS : owns
+    USERS ||--o{ API_SESSIONS : has
+    USERS ||--o{ BENEFICIARIES : saves
+    ACCOUNTS ||--o{ BENEFICIARIES : destination
+    USERS ||--o{ TRANSFERS : creates
+    ACCOUNTS ||--o{ TRANSFERS : source
+    ACCOUNTS ||--o{ TRANSFERS : destination
+    TRANSFERS ||--o{ LEDGER_ENTRIES : posts
+    ACCOUNTS ||--o{ LEDGER_ENTRIES : records
+    USERS ||--o{ OPERATION_CHALLENGES : requests
+    USERS ||--o{ NOTIFICATIONS : receives
+    USERS ||--o{ AUDIT_LOG : actor
+```
+
+## Data and transaction rules
+
+- Monetary values use PostgreSQL `NUMERIC(18,2)` and Python `Decimal`. JavaScript floating point is display-only.
+- A transfer debits one account and credits another within a single PostgreSQL transaction.
+- Account rows are locked in stable order with `SELECT ... FOR UPDATE` before balances change.
+- Idempotency keys are unique. Reusing a key with a different payload is rejected.
+- A transfer cannot debit an account unless the user owns it and both accounts are active and use the same currency.
+- Ledger entries are append-only by database trigger. The administrator can run a balance-to-ledger reconciliation.
+- Audit events are hash chained and protected from ordinary update and delete statements by a database trigger.
+
+## Authentication and session model
+
+Passwords are hashed with bcrypt. FINN stores a hash of a random opaque session token, not the raw token. The browser receives the token in an `HttpOnly` cookie. Session idle timeout, absolute expiry and revocation are checked by the API. Firebase email-link authentication proves that the user controls the registered email address. Firebase ID tokens are verified by the Firebase Admin SDK on the backend.
+
+The email-link flow is not a six-digit email OTP. An additional FINN challenge binds a successful Firebase identity proof to a user, operation purpose, target record, expiry and one-time consumption state.
+
+## Deployment boundary
+
+For a real deployment, put the React application and API on a same-site HTTPS origin (for example, `app.example.com` and `api.example.com`), configure exact CORS origins, use managed PostgreSQL with backups and point-in-time recovery, use a managed identity for Firebase Admin access, and send logs to a protected central service. Independent security review, penetration testing, legal review and regulatory approval are outside this course repository.
