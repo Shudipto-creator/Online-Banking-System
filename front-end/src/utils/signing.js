@@ -8,7 +8,7 @@
  * Keys are generated once and persisted in IndexedDB.
  */
 
-const DB_NAME = "cashflow-banking";
+const DB_NAME = "finn-banking";
 const DB_STORE = "keys";
 const KEY_ID = "ed25519-client-signing-key";
 
