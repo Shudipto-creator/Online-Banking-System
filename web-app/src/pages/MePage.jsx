@@ -1,5 +1,7 @@
-import { ChevronRight, Copy, FileText, Repeat2, Wallet, SlidersHorizontal, LogOut } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronRight, Copy, FileText, Repeat2, Wallet, SlidersHorizontal, LogOut, UserRound, X } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 
 const menuSections = [
   [
@@ -16,6 +18,17 @@ const menuSections = [
 
 export default function MePage({ onNotice, onNavigate, user, onSignOut }) {
   const { t } = useLanguage()
+  const { updateProfile } = useAuth()
+  const [editingProfile, setEditingProfile] = useState(false)
+  const [fullName, setFullName] = useState(user?.full_name || user?.company_name || '')
+  const [phone, setPhone] = useState(user?.phone || '')
+  const [savingProfile, setSavingProfile] = useState(false)
+  const [profileError, setProfileError] = useState('')
+
+  useEffect(() => {
+    setFullName(user?.full_name || user?.company_name || '')
+    setPhone(user?.phone || '')
+  }, [user])
 
   function copyUserIdWithFallback() {
     const field = document.createElement('textarea')
@@ -63,12 +76,39 @@ export default function MePage({ onNotice, onNavigate, user, onSignOut }) {
     }
   }
 
+  async function saveProfile(event) {
+    event.preventDefault()
+    setSavingProfile(true)
+    setProfileError('')
+    try {
+      await updateProfile({
+        full_name: fullName.trim(),
+        phone: phone.trim() || null,
+      })
+      setEditingProfile(false)
+      onNotice(t('Profile updated.'))
+    } catch (err) {
+      setProfileError(err.message || t('Could not update your profile.'))
+    } finally {
+      setSavingProfile(false)
+    }
+  }
+
   return <section className="me-screen">
-    <button className="me-profile" onClick={() => onNotice(t('Profile details can be connected to your account later.'))}>
-      <span className="me-profile-avatar">{(user?.company_name || user?.email || 'C').slice(0, 1).toUpperCase()}</span>
-      <span className="me-profile-copy"><b>{user?.company_name || t('Your business')}</b><small>{user?.email || user?.user_id}</small></span>
+    <button className="me-profile" type="button" onClick={() => { setEditingProfile((open) => !open); setProfileError('') }}>
+      <span className="me-profile-avatar">{(user?.full_name || user?.company_name || user?.email || 'F').slice(0, 1).toUpperCase()}</span>
+      <span className="me-profile-copy"><b>{user?.full_name || user?.company_name || t('Your profile')}</b><small>{user?.email || user?.user_id}</small></span>
       <ChevronRight size={17}/>
     </button>
+    {editingProfile && <section className="contacts-card me-profile-editor">
+      <div className="section-heading"><div><p className="eyebrow">{t('ACCOUNT DETAILS')}</p><h2>{t('Edit profile')}</h2></div><button className="notification-close" type="button" onClick={() => setEditingProfile(false)} aria-label={t('Close')}><X size={17}/></button></div>
+      <form className="banking-form" onSubmit={saveProfile}>
+        <label>{t('Full name')}<input value={fullName} onChange={(event) => setFullName(event.target.value)} minLength={2} maxLength={120} required autoComplete="name"/></label>
+        <label>{t('Phone number')} <span className="banking-optional">{t('Optional')}</span><input value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={32} autoComplete="tel"/></label>
+        {profileError && <p className="contacts-feedback contacts-error" role="alert">{profileError}</p>}
+        <button className="banking-submit" type="submit" disabled={savingProfile}>{savingProfile ? t('Saving…') : t('Save profile')}</button>
+      </form>
+    </section>}
     {user?.user_id && <div className="me-user-id">
       <div className="me-user-id-copy"><span>{t('Your FINN ID')}</span><code>{user.user_id}</code></div>
       <button className="me-user-id-copy-button" type="button" onClick={copyUserId} aria-label={t('Copy FINN ID')} title={t('Copy FINN ID')}>
