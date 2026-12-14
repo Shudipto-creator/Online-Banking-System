@@ -42,6 +42,17 @@ def complete_operation(payload: OperationCompleteRequest, db: Session = Depends(
     expected_purpose = "transfer" if payload.operation_type == "transfer" else "beneficiary_add"
     if not challenge or challenge.purpose != expected_purpose:
         raise HTTPException(status_code=400, detail="Verification challenge does not match this operation")
+    if payload.operation_type == "transfer":
+        transfer = db.scalar(select(Transfer).where(
+            Transfer.id == payload.target_id, Transfer.created_by == user.id
+        ).with_for_update())
+        if not transfer:
+            raise HTTPException(status_code=404, detail="Pending transfer was not found")
+        # Cumulative daily risk can also require email proof, even when a single
+        # transfer amount is below the fixed per-transaction threshold.
+        challenge_required = True
+    else:
+        challenge_required = True
     if challenge.consumed_at:
         raise HTTPException(status_code=409, detail="Verification challenge has already been used")
     expires_at = challenge.expires_at
@@ -57,11 +68,6 @@ def complete_operation(payload: OperationCompleteRequest, db: Session = Depends(
         raise HTTPException(status_code=400, detail="Verification challenge is invalid")
 
     if payload.operation_type == "transfer":
-        transfer = db.scalar(select(Transfer).where(
-            Transfer.id == payload.target_id, Transfer.created_by == user.id
-        ).with_for_update())
-        if not transfer:
-            raise HTTPException(status_code=404, detail="Pending transfer was not found")
         if transfer.status == "completed":
             raise HTTPException(status_code=409, detail="Transfer has already been completed")
         challenge.consumed_at = utcnow()
