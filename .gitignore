@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets and local state
+.env
+.env.*
+!.env.example
+service-account*.json
+firebase-service-account*.json
+*.pem
+*.key
+data/
+uploads/
+logs/
+*.sqlite
+*.db
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated backups
+db/backup/*.dump
+db/backup/*.sql
+!db/backup/README.md
