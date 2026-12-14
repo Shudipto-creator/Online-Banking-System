@@ -31,19 +31,19 @@ def client(postgres_schema):
         ))
     with SessionLocal() as db:
         alice = User(
-            email="alice@example.test", full_name="Alice Example",
+            email="alice@example.com", full_name="Alice Example",
             password_hash=hash_password("Alice-FINN-Password-2026"),
             firebase_uid="alice-firebase-uid", email_verified=True,
             role="customer", status="active",
         )
         bob = User(
-            email="bob@example.test", full_name="Bob Example",
+            email="bob@example.com", full_name="Bob Example",
             password_hash=hash_password("Bob-FINN-Password-2026"),
             firebase_uid="bob-firebase-uid", email_verified=True,
             role="customer", status="active",
         )
         admin = User(
-            email="admin@example.test", full_name="FINN Test Administrator",
+            email="admin@example.com", full_name="FINN Test Administrator",
             password_hash=hash_password("Admin-FINN-Password-2026"),
             firebase_uid="admin-firebase-uid", email_verified=True,
             role="admin", status="active",
