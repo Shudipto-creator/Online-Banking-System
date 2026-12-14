@@ -17,6 +17,8 @@ flowchart TB
     Domain[Account, beneficiary and transfer services]
     Risk[Risk policy and verification challenge]
     Audit[Audit and notification observers]
+    Assistant[Read only assistant service]
+    LocalModel[Local LM Studio model server]
     Firebase[Firebase Authentication]
     DB[(PostgreSQL)]
     Customer --> React
@@ -32,6 +34,9 @@ flowchart TB
     Auth --> DB
     Domain --> DB
     Audit --> DB
+    API --> Assistant
+    Assistant -->|Customer scoped context| LocalModel
+    Assistant --> DB
 ```
 
 The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries, notifications, Bills page and Subscriptions page use the current API. Firebase email-link completion is handled by the primary portal's verification route. The statement analysis router stores normalized statement rows in PostgreSQL and scopes every read to the current user. The original PWA AI chat is restored as a separate read only assistant. Its API builds a bounded data snapshot from the authenticated customer's masked accounts, recent posted ledger entries and recent uploaded statement rows. It sends that context to a configured local LM Studio compatible model server. No hosted provider is enabled by default. The assistant has no database credentials or action tools, and cannot prepare or approve transfers, add beneficiaries or cancel subscriptions. Conversations are stored in PostgreSQL and scoped by user ID.
@@ -96,6 +101,9 @@ erDiagram
     USERS ||--o{ STATEMENT_IMPORTS : uploads
     STATEMENT_IMPORTS ||--o{ STATEMENT_TRANSACTIONS : contains
     USERS ||--o{ STATEMENT_TRANSACTIONS : owns
+    USERS ||--o{ ASSISTANT_CONVERSATIONS : owns
+    ASSISTANT_CONVERSATIONS ||--o{ ASSISTANT_MESSAGES : contains
+    USERS ||--o{ ASSISTANT_MESSAGES : author
     USERS ||--o{ AUDIT_LOG : actor
 ```
 
