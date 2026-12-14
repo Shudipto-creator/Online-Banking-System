@@ -227,7 +227,22 @@ def delete_beneficiary(
     return None
 
 
-@router.post("/transfers/prepare")
+
+
+@router.put("/beneficiaries/{beneficiary_id}")
+def update_beneficiary(beneficiary_id: str, payload: BeneficiaryUpdateRequest,
+                       user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    beneficiary = db.scalar(select(Beneficiary).where(
+        Beneficiary.id == beneficiary_id, Beneficiary.owner_id == user.id
+    ).with_for_update())
+    if not beneficiary:
+        raise HTTPException(status_code=404, detail="Beneficiary was not found")
+    beneficiary.nickname = payload.nickname.strip()
+    append_audit(db, actor_id=user.id, event_type="beneficiary.updated", entity_type="beneficiary",
+                 entity_id=beneficiary.id)
+    db.commit()
+    return {"id": beneficiary.id, "nickname": beneficiary.nickname}
+\n@router.post("/transfers/prepare")
 def prepare_transfer(
     payload: TransferPrepareRequest,
     user: User = Depends(get_current_user),
