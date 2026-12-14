@@ -120,7 +120,7 @@ const Home = () => {
           <h1 className="flex flex-col gap-4 leading-none">
             <span className="text-[13vw] text-[var(--text-primary)] md:text-[8.5rem]">Know your</span>
             <SplitFlap
-              words={['Cashflow', 'Runway', 'Risk', 'Margins', 'Burn']}
+              words={['FINN', 'Runway', 'Risk', 'Margins', 'Burn']}
               tileClassName="h-[14vw] w-[10vw] text-[11vw] md:h-[8.5rem] md:w-[6rem] md:text-[7rem]"
             />
           </h1>
@@ -218,7 +218,7 @@ const Home = () => {
       <section className="border-t border-[var(--border-color)] bg-[var(--primary-accent)] text-[#0a0a0a]">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-10 px-6 py-20 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-4">
-            <span className="text-[11px] uppercase tracking-[0.2em]">Join teams using CASHFLOW</span>
+            <span className="text-[11px] uppercase tracking-[0.2em]">Join teams using FINN</span>
             <h2 className="text-6xl leading-none md:text-8xl">Ready to get started?</h2>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -267,10 +267,10 @@ const Home = () => {
             </nav>
           </div>
           <div aria-hidden="true" className="font-display select-none text-center text-[22vw] leading-[0.8] text-[var(--surface-raised)] md:text-[17rem]">
-            CASHFLOW
+            FINN
           </div>
           <div className="flex flex-col items-center justify-between gap-4 border-t border-[var(--border-color)] py-6 text-[11px] uppercase tracking-[0.2em] text-[var(--text-muted)] md:flex-row">
-            <p>CASHFLOW. All rights reserved.</p>
+            <p>FINN. All rights reserved.</p>
             <div className="flex items-center gap-6">
               <Link to="/privacy" className="transition-colors hover:text-[var(--primary-accent)]">Privacy</Link>
               <Link to="/terms" className="transition-colors hover:text-[var(--primary-accent)]">Terms</Link>
