@@ -52,6 +52,7 @@ FINN does not connect to a bank, payment network, card scheme, clearing service 
 | FR-29 | Duplicate statement protection | Should | Uploading the exact same file again for the same customer returns the existing statement reference without inserting rows again. |
 | FR-30 | Statement analysis | Should | A customer can view income, spending, net cash flow, category totals and a CSV report for an owned statement. |
 | FR-31 | Recurring payment detection | Could | FINN can identify possible recurring outgoing payments from repeated merchant descriptions, payment intervals and amount consistency. Results are labelled as estimates, not verified subscriptions. |
+| FR-32 | Currency safe aggregation | Must | Aggregate statement summaries never add amounts from different currencies. A customer with more than one imported currency must select a currency before requesting a total. |
 
 ## 4. Non-functional requirements
 
@@ -97,7 +98,7 @@ External payments, cash withdrawal, deposits through a real provider, card issua
 |---|---|---|
 | FR-01 to FR-07 | app/routers/auth.py, app/dependencies.py, app/security.py | tests/test_api_auth.py, tests/test_api_sessions.py |
 | FR-08 to FR-11 | app/routers/banking.py | tests/test_api_accounts.py |
-| FR-27 to FR-31 | app/routers/billflow.py, app/models.py and migration 0004 | tests/test_api_billflow.py |
+| FR-27 to FR-32 | app/routers/billflow.py, app/models.py and migration 0004 | tests/test_api_billflow.py |
 | FR-12 to FR-17 | app/routers/banking.py, app/routers/verification.py, app/services/transfers.py | tests/test_api_transfers.py |
 | FR-18 | app/routers/banking.py and verification service | tests/test_api_beneficiaries.py |
 | FR-21 | app/routers/banking.py and notification service | tests/test_api_notifications.py |
