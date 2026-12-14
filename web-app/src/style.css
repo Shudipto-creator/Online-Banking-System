@@ -333,3 +333,48 @@ html[data-theme='light'] .bank-card{box-shadow:0 18px 40px -16px #1720332e,inset
   .bank-card,.bank-card-content{min-height:212px}
   .bank-card-meta{gap:14px}
 }
+
+
+/* FINN core banking screens. The original PWA visual system remains intact. */
+.banking-feature{width:100%;max-width:1120px;padding-bottom:90px}
+.banking-welcome{display:flex;flex-direction:column;align-items:flex-start;gap:11px;padding:25px 0 18px}
+.banking-welcome h1{margin:0;font:600 27px/1.2 Manrope,sans-serif;letter-spacing:-.7px}
+.banking-welcome .subhead{margin-top:5px}
+.banking-card{padding:17px;border:1px solid #242623;border-radius:12px;background:linear-gradient(145deg,#141513,#0e0f0e)}
+.banking-card-heading{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.banking-icon{width:37px;height:37px;display:grid;place-items:center;border:1px solid #573924;background:#271b15;border-radius:10px;color:#ff9865}
+.banking-card-heading>div{display:flex;flex-direction:column;gap:4px}
+.banking-card-heading b{font:600 14px Manrope,sans-serif}
+.banking-card-heading small{color:#92928c;font-size:10px;line-height:1.5}
+.banking-form{display:grid;gap:14px}
+.banking-form>label{display:flex;flex-direction:column;gap:7px;color:#d9d8d2;font-size:11px;font-weight:600}
+.banking-form input,.banking-form select{width:100%;min-width:0;height:43px;padding:0 12px;border:1px solid #343530;border-radius:8px;outline:none;background:#111210;color:#f4f3f1;font:400 13px 'DM Sans',sans-serif}
+.banking-form input:focus,.banking-form select:focus{border-color:#b85e3d;box-shadow:0 0 0 3px #b85e3d22}
+.banking-form input::placeholder{color:#74756f}
+.banking-form select option{background:#111210;color:#f4f3f1}
+.banking-optional{color:#858680;font-size:9px;font-weight:400}
+.banking-policy{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border:1px solid #293c2e;border-radius:8px;background:#111813;color:#9ab4a0;font-size:10px;line-height:1.6}
+.banking-policy svg{flex:none;color:#78c990}
+.banking-submit{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;background:#cf6845;color:#fff;font:700 12px 'DM Sans',sans-serif}
+.banking-submit:disabled{opacity:.55;cursor:wait}
+.banking-feedback{display:flex;align-items:flex-start;gap:9px;margin:0 0 13px;padding:11px 12px;border:1px solid #385b43;border-radius:9px;background:#142019;color:#9fdbaf;font-size:11px;line-height:1.5}
+.banking-feedback span{display:flex;flex-direction:column;gap:3px}
+.banking-feedback small{color:inherit;font-size:10px}
+.banking-error{border-color:#754a41;background:#251714;color:#f0a08d}
+.banking-disclaimer{margin:13px 2px;color:#92928c;font-size:10px;line-height:1.6}
+.banking-form-compact{gap:11px}
+.auth-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:55vh;gap:12px;color:#f4f3f1;font:600 14px Manrope,sans-serif}
+.auth-loading .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#cf6845;color:#fff;font-weight:800}
+.auth-loading p{margin:0;color:#92928c;font:400 11px 'DM Sans',sans-serif}
+@media(max-width:700px){.banking-welcome{padding:22px 0 16px}.banking-welcome h1{font-size:24px}.banking-card{padding:14px}.banking-form{gap:12px}.banking-submit{min-height:43px}.banking-disclaimer{font-size:9px}}
+html[data-theme='light'] .banking-card{border-color:#e1e2dd;background:#fff}
+html[data-theme='light'] .banking-card-heading small,html[data-theme='light'] .banking-optional,html[data-theme='light'] .banking-disclaimer{color:#747a73}
+html[data-theme='light'] .banking-form>label{color:#626a63}
+html[data-theme='light'] .banking-form input,html[data-theme='light'] .banking-form select{background:#f8f8f5;border-color:#d5d8d2;color:#30332f}
+html[data-theme='light'] .banking-form input::placeholder{color:#858a83}
+html[data-theme='light'] .banking-form select option{background:#fff;color:#30332f}
+html[data-theme='light'] .banking-policy{border-color:#d5e5d8;background:#f2f8f3;color:#4c7657}
+html[data-theme='light'] .banking-feedback{border-color:#cfe3d2;background:#f0f8f1;color:#3e704a}
+html[data-theme='light'] .banking-error{border-color:#ebd0ca;background:#fff2ef;color:#9f4533}
+html[data-theme='light'] .auth-loading{color:#30332f}
+html[data-theme='light'] .auth-loading p{color:#747a73}
