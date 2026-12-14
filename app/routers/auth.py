@@ -1,14 +1,14 @@
 """Customer registration, email verification and session authentication."""
 
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select, func, text
 from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.dependencies import get_current_session, get_current_user
-from app.models import ApiSession, User
-from app.schemas import FirebaseVerifyRequest, LoginOut, LoginRequest, RegisterRequest, UserOut
+from app.models import ApiSession, LoginAttempt, User
+from app.schemas import ChangePasswordRequest, FirebaseVerifyRequest, LoginOut, LoginRequest, ProfileUpdateRequest, RegisterRequest, UserOut
 from app.security import hash_password, hash_token, issue_session_token, verify_firebase_id_token, verify_password
 from app.services.audit import append_audit
 
@@ -100,3 +100,20 @@ def logout(current_session: ApiSession = Depends(get_current_session), db: Sessi
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+@router.post("/change-password", status_code=204)
+def change_password(payload: ChangePasswordRequest, user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=422, detail="New password must differ from current password")
+    user.password_hash = hash_password(payload.new_password)
+    now = datetime.now(timezone.utc)
+    sessions = db.scalars(select(ApiSession).where(ApiSession.user_id == user.id,
+                                                   ApiSession.revoked_at.is_(None))).all()
+    for session in sessions:
+        session.revoked_at = now
+    append_audit(db, actor_id=user.id, event_type="auth.password_changed", entity_type="user", entity_id=user.id)
+    db.commit()
+    return None
