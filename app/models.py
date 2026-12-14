@@ -186,7 +186,7 @@ class StatementImport(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     row_count: Mapped[int] = mapped_column(Integer, nullable=False)
     date_range_start: Mapped[date | None] = mapped_column(Date, nullable=True)
-    date_range_end: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    date_range_end: Mapped[date | None] = mapped_column(Date, nullable=True)
     audit_metadata: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
