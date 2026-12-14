@@ -20,7 +20,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
@@ -29,6 +29,16 @@ app.include_router(auth.router)
 app.include_router(banking.router)
 app.include_router(admin.router)
 app.include_router(verification.router)
+
+
+@app.middleware("http")
+async def same_origin_protection(request, call_next):
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        origin = request.headers.get("origin")
+        if origin and origin not in settings.cors_origin_list:
+            from fastapi.responses import JSONResponse
+            return JSONResponse(status_code=403, content={"detail": "Request origin is not permitted"})
+    return await call_next(request)
 
 
 @app.middleware("http")
