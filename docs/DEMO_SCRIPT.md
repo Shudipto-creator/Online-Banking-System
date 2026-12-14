@@ -22,9 +22,10 @@ From the repository root:
 4. Set SEED_ADMIN_EMAIL, SEED_ALICE_EMAIL and SEED_BOB_EMAIL to email addresses controlled by the presenter if live Firebase sign-in will be shown.
 5. Set FIREBASE_PROJECT_ID to the Firebase project ID.
 6. Install Google Cloud CLI and run `gcloud init`, followed by `gcloud auth application-default login`. Leave `GOOGLE_APPLICATION_CREDENTIALS` unset. The Firebase Admin SDK uses ADC. Do not create or download a service-account key for local development.
-7. Copy front-end/.env.example to front-end/.env and enter the Firebase web app values.
+7. Copy front-end/.env.example to front-end/.env and enter the Firebase web app values. Keep `VITE_API_BASE_URL=/api` and `VITE_PWA_BASE_URL=http://localhost:5174` for local development.
 8. Add `localhost` to Firebase Authentication's authorized domains.
-9. For production on Google Cloud, attach a dedicated least-privileged service account to the runtime. For workloads outside Google Cloud, use Workload Identity Federation.
+9. If you already have a `.env`, add `http://localhost:5174,http://127.0.0.1:5174` to its `CORS_ORIGINS` list.
+10. For production on Google Cloud, attach a dedicated least-privileged service account to the runtime. For workloads outside Google Cloud, use Workload Identity Federation.
 
 ## 4. Start the application
 
@@ -65,7 +66,7 @@ The seed script reads the following configuration from .env:
 - SEED_ALICE_EMAIL and SEED_CUSTOMER_PASSWORD.
 - SEED_BOB_EMAIL and SEED_CUSTOMER_PASSWORD.
 
-Alice has two synthetic accounts. Bob has one synthetic account. The seed script also creates synthetic opening ledger entries and 15 internal transfer records. The exact email addresses are configurable.
+Alice has two synthetic accounts. Bob has one synthetic account. The seed script also creates synthetic opening ledger entries and 15 internal transfer records. It prints the synthetic demo account numbers: Alice savings `622200000000000001`, Alice current `622200000000000002`, and Bob savings `622200000000000003`. These numbers are for local demonstration only. The exact email addresses are configurable.
 
 ## 6. Suggested demonstration sequence
 
