@@ -27,6 +27,7 @@
 | UC-14 Control account | Administrator | An account is frozen or unfrozen. |
 | UC-15 Configure limits | Administrator | Banking policy values are changed and audited. |
 | UC-16 Review audit and reconciliation | Administrator | Audit integrity and account-to-ledger equality are checked. |
+| UC-17 Ask FINN AI | Customer | A read only local assistant explains the customer's masked balances, recent ledger entries and uploaded statement rows. |
 
 ## 3. Detailed use case UC-01 and UC-02: customer registration and email verification
 
@@ -98,6 +99,7 @@
 | US-08 | As a customer, I want to download a statement so that I can review or store my activity. | The CSV contains only entries for an account owned by the customer. |
 | US-09 | As an administrator, I want to freeze an account so that it cannot be used for transfers. | Frozen accounts fail both source and destination transfer validation. |
 | US-10 | As an administrator, I want to inspect the audit chain and reconciliation so that I can check the integrity of banking activity. | The audit verifier reports chain integrity and reconciliation reports account-to-ledger equality. |
+| US-11 | As a customer, I want FINN AI to explain my own balances and recent activity so that I can understand my account data. | The assistant receives only my masked data, stores my conversation under my user ID and cannot initiate or approve financial actions. |
 
 ## 6. Authorization summary
 
@@ -108,6 +110,7 @@
 | View own accounts | No | Yes | Yes |
 | Prepare or confirm own transfer | No | Yes | Only through a customer account |
 | Manage own beneficiaries | No | Yes | Only through a customer account |
+| Ask read only FINN AI | No | Yes | Only through a customer account |
 | Approve or reject a customer | No | No | Yes |
 | Freeze or unfreeze accounts | No | No | Yes |
 | Change global limits | No | No | Yes |

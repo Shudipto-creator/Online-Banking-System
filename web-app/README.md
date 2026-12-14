@@ -16,6 +16,7 @@ This PWA keeps the original FINN visual design and navigation from the base repo
 - Upload UTF 8 CSV or TXT statements up to 5 MiB. Statement rows are normalized and stored in PostgreSQL under the signed in customer.
 - Private `BILL-XXXX` statement references, income and spending totals, category summaries, duplicate file detection, anomaly summaries and CSV report export.
 - Recurring payment estimates based on repeated merchant descriptions, payment intervals and amount consistency.
+- Optional read only FINN AI using a configured local LM Studio model. The assistant can summarize the signed in customer's account, ledger and uploaded statement data. It cannot call banking actions.
 - Account access is checked by the backend on every protected request.
 
 ## Local setup
@@ -50,6 +51,31 @@ Open http://localhost:5174.
 
 The local seed script prints three synthetic account numbers for transfer testing: Alice savings ends in `0001`, Alice current ends in `0002`, and Bob savings ends in `0003`. Use the full numbers printed by `python -m scripts.seed_demo`. The fixed demo numbers are `622200000000000001`, `622200000000000002` and `622200000000000003`.
 
+## Optional local FINN AI
+
+FINN AI is disabled by default. It does not fall back to a hosted model. To enable it:
+
+1. Install and open LM Studio.
+2. Download and load a chat model that fits the computer's memory.
+3. Open LM Studio Developer and start the local server.
+4. Check the model identifier at `http://127.0.0.1:1234/v1/models`. Copy the exact `id` value.
+5. Add these settings to the root `.env` file:
+
+```env
+AI_BASE_URL=http://127.0.0.1:1234/v1
+AI_MODEL=PASTE_THE_MODEL_ID_HERE
+AI_API_KEY=
+AI_TIMEOUT_SECONDS=60
+AI_MAX_OUTPUT_TOKENS=700
+```
+
+6. Restart the FastAPI backend and refresh the PWA.
+7. Open FINN AI. Its status card reports whether the local server is reachable and whether the configured model ID is available.
+
+When the API itself runs inside Docker, use `http://host.docker.internal:1234/v1` if that host alias works in the local Docker setup. Otherwise run the API directly on the host during the demonstration and use `127.0.0.1`.
+
+The backend rejects non local AI_BASE_URL hosts. The assistant receives only the signed in customer's masked account summary, recent posted ledger entries and recent uploaded statement rows. Descriptions and memos are treated as untrusted data. The model has no tools or credentials. It cannot move money or change account state. Conversation history is stored in PostgreSQL and every read is scoped to its owner.
+
 ## Statement analysis
 
 Open Bills and upload a UTF 8 CSV or TXT file no larger than 5 MiB. The file is parsed in memory. FINN stores normalized transaction rows in PostgreSQL, scoped to the signed in user. The raw uploaded file is not retained. Required columns are a date, a transaction description, and either an amount column or both debit and credit columns. An optional currency column is supported. Dates that cannot be interpreted safely, mixed currency files and amounts with more than two decimal places are rejected rather than guessed.
@@ -66,7 +92,7 @@ Beneficiary creation uses the same step up verification flow. The challenge is t
 
 ## Features retained from the original product
 
-The original FINN visual design and navigation pattern are retained. Bills and Subscriptions are active again and use the new PostgreSQL statement analysis API. The original AI chat remains unavailable in this course edition because its older implementation depends on additional model providers and banking agent services that have not been migrated. The active PWA features are accounts, activity, transfers, beneficiaries, notifications, profile editing, statement analysis and recurring charge detection.
+The original FINN visual design and navigation pattern are retained. Bills and Subscriptions use the PostgreSQL statement analysis API. FINN AI is available when a local model is configured. It can explain the signed in customer's own balances, ledger entries and uploaded statement rows. It does not initiate transfers, approve transactions, add recipients or cancel subscriptions. The active PWA features are accounts, activity, transfers, beneficiaries, notifications, profile editing, statement analysis, recurring charge estimates and read only local AI.
 
 ## Security boundary
 

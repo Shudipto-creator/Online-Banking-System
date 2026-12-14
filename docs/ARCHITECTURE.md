@@ -17,6 +17,8 @@ flowchart TB
     Domain[Account, beneficiary and transfer services]
     Risk[Risk policy and verification challenge]
     Audit[Audit and notification observers]
+    Assistant[Read only assistant service]
+    LocalModel[Local LM Studio model server]
     Firebase[Firebase Authentication]
     DB[(PostgreSQL)]
     Customer --> React
@@ -32,9 +34,12 @@ flowchart TB
     Auth --> DB
     Domain --> DB
     Audit --> DB
+    API --> Assistant
+    Assistant -->|Customer scoped context| LocalModel
+    Assistant --> DB
 ```
 
-The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries, notifications, Bills page and Subscriptions page use the current API. Firebase email-link completion is handled by the primary portal's verification route. The statement analysis router stores normalized statement rows in PostgreSQL and scopes every read to the current user. The original AI chat remains outside the integrated API until its model provider and read only access policy are migrated.
+The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries, notifications, Bills page and Subscriptions page use the current API. Firebase email-link completion is handled by the primary portal's verification route. The statement analysis router stores normalized statement rows in PostgreSQL and scopes every read to the current user. The original PWA AI chat is restored as a separate read only assistant. Its API builds a bounded data snapshot from the authenticated customer's masked accounts, recent posted ledger entries and recent uploaded statement rows. It sends that context to a configured local LM Studio compatible model server. No hosted provider is enabled by default. The assistant has no database credentials or action tools, and cannot prepare or approve transfers, add beneficiaries or cancel subscriptions. Conversations are stored in PostgreSQL and scoped by user ID.
 
 ## Backend layers
 
@@ -96,6 +101,9 @@ erDiagram
     USERS ||--o{ STATEMENT_IMPORTS : uploads
     STATEMENT_IMPORTS ||--o{ STATEMENT_TRANSACTIONS : contains
     USERS ||--o{ STATEMENT_TRANSACTIONS : owns
+    USERS ||--o{ ASSISTANT_CONVERSATIONS : owns
+    ASSISTANT_CONVERSATIONS ||--o{ ASSISTANT_MESSAGES : contains
+    USERS ||--o{ ASSISTANT_MESSAGES : author
     USERS ||--o{ AUDIT_LOG : actor
 ```
 
@@ -117,11 +125,23 @@ The parser requires a transaction date, description and amount, or separate debi
 
 The current audit response records basic parser and completeness checks and deliberately uses a review verdict when the currency is inferred. It is not a replacement for the earlier full document container, OCR and tampering analysis pipeline. PDF, XLSX, image and OCR ingestion are not enabled here.
 
+## Read only local assistant data flow
+
+The assistant router exposes status, chat and conversation read endpoints. All endpoints require an active customer session. The service queries account rows using the current user's owner ID, posted ledger entries through the user's accounts, and uploaded statement rows using the current user's ID. Account numbers are reduced to their last four digits before the data is passed to the model. The raw user question and a maximum of 12 earlier conversation messages are combined with this snapshot. The service calls the configured local OpenAI compatible `/v1/chat/completions` endpoint with no tools or function definitions.
+
+The local model URL is blank by default and configuration rejects non local hostnames. A model status check reads `/v1/models` and verifies that the configured model identifier is present. If no local server or matching model is available, chat returns HTTP 503 and the PWA displays a configuration message. Conversation history is stored as user and assistant text in PostgreSQL. Every query is scoped to both conversation ID and authenticated user ID. The assistant route does not call transfer, beneficiary or subscription action services.
+
 ## Authentication and session model
 
 Passwords are hashed with bcrypt. FINN stores a hash of a random opaque session token, not the raw token. The browser receives the token in an `HttpOnly` cookie. Session idle timeout, absolute expiry and revocation are checked by the API. Firebase email-link authentication proves that the user controls the registered email address. Firebase ID tokens are verified by the Firebase Admin SDK on the backend.
 
 The email-link flow is not a six-digit email OTP. An additional FINN challenge binds a successful Firebase identity proof to a user, operation purpose, target record, expiry and one-time consumption state.
+
+## Assistant persistence and provider boundary
+
+`assistant_conversations` stores a conversation owner, title and next message sequence. `assistant_messages` stores only user and assistant text with a unique sequence per conversation. Both tables have user ownership foreign keys. The router checks that the conversation belongs to the current user on every read and append. The service sends a maximum of 12 previous messages, up to 40 recent ledger entries and up to 40 uploaded statement rows, along with masked account details. The conversation read endpoint returns a maximum of 50 recent messages.
+
+The local model service uses the OpenAI compatible `/v1/models` and `/v1/chat/completions` endpoints. Configuration is empty by default and rejects non local hostnames. The model receives no tools, credentials, database connections or action payloads. This is an application level read only design. Natural language output is not guaranteed to be correct, and the system prompt alone is not a security boundary. The backend enforces the no action property by not exposing banking action tools to this route.
 
 ## Deployment boundary
 

@@ -49,7 +49,8 @@ Visual: Component and deployment diagram.
 - User, Account and Beneficiary.
 - Transfer and LedgerEntry.
 - ApiSession and OperationChallenge.
-- AuditLog, Notification, LoginAttempt and SystemLimit.
+- AuditLog, Notification, LoginAttempt, SystemLimit, StatementImport and StatementTransaction.
+- AssistantConversation and AssistantMessage for customer owned read only chat history.
 - Numeric money columns, unique constraints and append-only records.
 
 Visual: ER diagram or UML class diagram.
@@ -102,7 +103,8 @@ Visual: Example debit and credit ledger entries and audit chain.
 - Registration and email verification.
 - Customer account dashboard.
 - Internal transfer screen.
-- Beneficiary management and statement export.
+- Beneficiary management, statement analysis and recurring payment estimates.
+- Optional FINN AI chat using a local model, limited to the signed in customer's own data.
 - Administrator registration queue and account controls.
 
 Visual: Actual screenshots from the running application. Do not use screenshots of an untested or incomplete state.
@@ -134,7 +136,8 @@ Visual: Gantt baseline and risk table.
 - No KYC/AML or regulatory approval.
 - No independent security audit or penetration test.
 - Firebase Spark email quota is low-volume.
-- Both React interfaces use the same PostgreSQL banking API for the core banking features. The PWA's legacy AI chat, bills and subscriptions services are not yet migrated.
+- Statement import currently supports CSV and TXT only. PDF and image OCR, a deep document integrity audit and live subscription cancellation are not implemented.
+- FINN AI uses an optional local model. It is read only, has no banking action tools and requires manual model quality testing.
 
 Visual: Scope boundary and future improvement plan.
 

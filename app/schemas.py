@@ -118,3 +118,21 @@ class OperationCompleteRequest(BaseModel):
     firebase_id_token: str = Field(min_length=20)
     destination_account_number: str | None = None
     nickname: str | None = Field(default=None, max_length=80)
+
+
+class AssistantChatRequest(BaseModel):
+    conversation_id: str | None = Field(
+        default=None,
+        min_length=36,
+        max_length=36,
+        pattern=r"^[0-9a-fA-F-]{36}$",
+    )
+    message: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("message")
+    @classmethod
+    def normalize_message(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Message cannot be empty")
+        return value

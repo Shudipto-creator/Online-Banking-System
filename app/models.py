@@ -212,3 +212,42 @@ class StatementTransaction(Base):
     category: Mapped[str] = mapped_column(String(50), default="Other", nullable=False)
     is_recurring: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+
+class AssistantConversation(Base):
+    """A customer owned read only finance assistant conversation."""
+
+    __tablename__ = "assistant_conversations"
+    __table_args__ = (
+        Index("ix_assistant_conversation_user_updated", "user_id", "updated_at"),
+        CheckConstraint("next_sequence > 0", name="ck_assistant_conversation_next_sequence"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    next_sequence: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class AssistantMessage(Base):
+    """Persisted user and assistant text. No tools or action payloads are stored."""
+
+    __tablename__ = "assistant_messages"
+    __table_args__ = (
+        UniqueConstraint("conversation_id", "sequence", name="uq_assistant_message_sequence"),
+        CheckConstraint("role IN ('user', 'assistant')", name="ck_assistant_message_role"),
+        CheckConstraint("sequence > 0", name="ck_assistant_message_positive_sequence"),
+        Index("ix_assistant_message_user_created", "user_id", "created_at"),
+        Index("ix_assistant_message_conversation_sequence", "conversation_id", "sequence"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("assistant_conversations.id", ondelete="CASCADE"), index=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

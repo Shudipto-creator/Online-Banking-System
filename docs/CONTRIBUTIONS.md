@@ -18,6 +18,7 @@ The course edition includes newly written or materially rewritten code for:
 - Administrator approval, account controls, limits, audit review and reconciliation.
 - React customer and administrator pages integrated with the API.
 - PostgreSQL statement import models and migration, authenticated CSV and TXT analysis routes, duplicate protection, category totals, recurring payment estimates, integration tests and PWA integration.
+- Optional local read only AI assistant, customer scoped context and conversation tables, local model status checks, PWA chat integration and ownership and no side effect tests.
 - Automated tests, CI workflow, Docker setup and technical documentation.
 
 The retained frontend and PWA folders need a file-level comparison before the final report is submitted. This list is a summary, not a substitute for a Git diff or an authorship check.

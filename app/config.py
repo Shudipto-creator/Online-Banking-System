@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from decimal import Decimal
+from urllib.parse import urlsplit
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -31,12 +32,33 @@ class Settings(BaseSettings):
     transfer_daily_limit: Decimal = Decimal("50000.00")
     transfer_email_verification_threshold: Decimal = Decimal("1000.00")
     currency: str = "CNY"
+    ai_base_url: str = ""
+    ai_model: str = ""
+    ai_api_key: str = ""
+    ai_timeout_seconds: int = 60
+    ai_max_output_tokens: int = 700
 
     @field_validator("database_url")
     @classmethod
     def require_database_url(cls, value: str) -> str:
         if not value.startswith(("postgresql://", "postgresql+psycopg://")):
             raise ValueError("FINN requires PostgreSQL. DATABASE_URL must use PostgreSQL.")
+        return value
+
+    @field_validator("ai_base_url")
+    @classmethod
+    def require_local_ai_endpoint(cls, value: str) -> str:
+        value = value.strip().rstrip("/")
+        if not value:
+            return ""
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("AI_BASE_URL must be an HTTP or HTTPS base URL")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("AI_BASE_URL cannot contain credentials, query parameters or fragments")
+        local_hosts = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
+        if parsed.hostname not in local_hosts:
+            raise ValueError("AI_BASE_URL must point to a local model server. Remote model providers are not enabled in this course edition.")
         return value
 
     @field_validator("currency")
