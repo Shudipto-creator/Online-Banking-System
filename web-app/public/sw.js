@@ -1,5 +1,5 @@
 const CACHE_NAME = 'finn-preview-v3'
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/cashflow.svg']
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/finn.svg']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
