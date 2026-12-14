@@ -92,7 +92,7 @@ External payments, cash withdrawal, deposits through a real provider, card issua
 | FR-08 to FR-11 | app/routers/banking.py | tests/test_api_accounts.py |
 | FR-12 to FR-17 | app/routers/banking.py, app/routers/verification.py, app/services/transfers.py | tests/test_api_transfers.py |
 | FR-18 | app/routers/banking.py and verification service | tests/test_api_beneficiaries.py |
-| FR-21 | app/routers/banking.py and notification service | Notification route coverage pending |
+| FR-21 | app/routers/banking.py and notification service | tests/test_api_notifications.py |
 | FR-22 to FR-25 | app/routers/admin.py, audit and limits services | tests/test_api_admin.py and tests/test_audit.py |
 | NFR-02 and NFR-03 | app/models.py, PostgreSQL migrations and transfer service | PostgreSQL integration tests |
 | NFR-11 | app/config.py and app/database.py | tests/test_config.py |
