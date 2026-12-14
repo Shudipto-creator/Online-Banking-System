@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Copy, FileText, Repeat2, Wallet, SlidersHorizontal, LogOut, UserRound, X } from 'lucide-react'
+import { ChevronRight, Copy, FileText, Repeat2, Wallet, SlidersHorizontal, LogOut, X } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
