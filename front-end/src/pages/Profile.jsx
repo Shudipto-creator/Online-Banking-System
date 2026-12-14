@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { authApi } from "../services/api";
+import { authApi, setAccessToken } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
 export default function Profile() {
@@ -30,7 +30,7 @@ export default function Profile() {
       await authApi.changePassword(password);
       setPassword({current_password:"", new_password:""});
       setNotice("Password changed. All active sessions were revoked. Sign in again.");
-      sessionStorage.removeItem("finn_access_token");
+      setAccessToken(null);
       setUser(null);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
