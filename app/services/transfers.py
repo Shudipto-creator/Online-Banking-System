@@ -6,11 +6,10 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.config import get_settings
-from app.models import Account, LedgerEntry, SystemLimit, Transfer, User, utcnow
-from app.services.audit import append_audit
-from app.services.notifications import notify
+from app.models import Account, LedgerEntry, Transfer, User, utcnow
+from app.events import TransferCompleted, publish_transfer_completed
 from app.services.limits import read_limit
+from app.services import transfer_observers as _transfer_observers  # Register event subscribers.
 
 
 def execute_transfer(db: Session, *, transfer: Transfer, actor: User) -> Transfer:
@@ -62,11 +61,16 @@ def execute_transfer(db: Session, *, transfer: Transfer, actor: User) -> Transfe
             LedgerEntry(transfer_id=current.id, account_id=source.id, amount=-current.amount, balance_after=source.balance),
             LedgerEntry(transfer_id=current.id, account_id=destination.id, amount=current.amount, balance_after=destination.balance),
         ])
-        append_audit(db, actor_id=actor.id, event_type="transfer.completed", entity_type="transfer",
-                     entity_id=current.id, details={"reference": current.reference, "amount": str(current.amount),
-                     "currency": current.currency, "source_account": source.id, "destination_account": destination.id})
-        notify(db, actor.id, "Transfer completed", f"Transfer {current.reference} was completed.")
-        notify(db, destination.owner_id, "Incoming transfer", f"An incoming transfer was credited to your account.")
+        publish_transfer_completed(db, TransferCompleted(
+            transfer_id=current.id,
+            reference=current.reference,
+            actor_id=actor.id,
+            destination_owner_id=destination.owner_id,
+            source_account_id=source.id,
+            destination_account_id=destination.id,
+            amount=current.amount,
+            currency=current.currency,
+        ))
         db.commit()
         db.refresh(current)
         return current
