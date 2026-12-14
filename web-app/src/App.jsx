@@ -53,11 +53,6 @@ export default function App() {
     setNotificationsOpen(true)
   }
   function navigate(id) {
-    const unavailableModules = {}
-    if (unavailableModules[id]) {
-      notify(unavailableModules[id])
-      return
-    }
     setActive(id)
     refreshDemoBankData()
   }
@@ -68,7 +63,7 @@ export default function App() {
     <div className="screen-panel" hidden={active !== 'home'}><HomePage onNavigate={navigate} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'contacts'}><ContactsPage onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'activity'}><ActivityPage onNotice={notify} /></div>
-    <div className="screen-panel" hidden={active !== 'cfo-ai'}><CfoChatPage isActive={active === 'cfo-ai'} /></div>
+    <div className="screen-panel" hidden={active !== 'cfo-ai'}><CfoChatPage key={user?.id || user?.email} isActive={active === 'cfo-ai'} /></div>
     <div className="screen-panel" hidden={active !== 'transfer'}><TransferPage onBack={() => navigate('home')} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'me'}><MePage onNotice={notify} onNavigate={navigate} user={user} onSignOut={handleSignOut} /></div>
     <div className="screen-panel" hidden={active !== 'parameters'}><ParametersPage theme={theme} onThemeChange={changeTheme} onBack={()=>setActive('me')} /></div>
