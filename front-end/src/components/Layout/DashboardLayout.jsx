@@ -34,7 +34,7 @@ const FALLBACK_MODES = [
   { id: "local", label: "Local Mode" },
 ];
 
-const COLLAPSE_KEY = "cashflow-sidebar-collapsed";
+const COLLAPSE_KEY = "finn-sidebar-collapsed";
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
