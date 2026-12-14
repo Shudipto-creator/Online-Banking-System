@@ -8,7 +8,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.dependencies import get_current_session, get_current_user
 from app.models import ApiSession, LoginAttempt, User
-from app.schemas import ChangePasswordRequest, FirebaseVerifyRequest, LoginOut, LoginRequest, ProfileUpdateRequest, RegisterRequest, UserOut
+from app.schemas import ChangePasswordRequest, FirebaseVerifyRequest, LoginOut, LoginRequest, RegisterRequest, UserOut
 from app.security import hash_password, hash_token, issue_session_token, verify_firebase_id_token, verify_password
 from app.services.audit import append_audit
 
@@ -51,8 +51,20 @@ def verify_email(payload: FirebaseVerifyRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=LoginOut)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     email = str(payload.email).strip().lower()
+    remote_ip = request.client.host if request.client else "unknown"
+    identity_hash = hash_token(f"{remote_ip}:{email}")
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:identity))"), {"identity": identity_hash})
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=1)
+    recent_attempts = db.scalar(select(func.count()).select_from(LoginAttempt).where(
+        LoginAttempt.identity_hash == identity_hash, LoginAttempt.created_at >= cutoff
+    )) or 0
+    if recent_attempts >= 10:
+        db.rollback()
+        raise HTTPException(status_code=429, detail="Too many login attempts. Wait one minute and try again.")
+    db.add(LoginAttempt(identity_hash=identity_hash))
+    db.commit()
     user = db.scalar(select(User).where(User.email == email).with_for_update())
     now = datetime.now(timezone.utc)
     if not user or not verify_password(payload.password, user.password_hash):
