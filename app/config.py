@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     frontend_url: str = "http://localhost:5173"
     firebase_project_id: str = ""
+    google_application_credentials: str = ""
     session_idle_timeout_minutes: int = 10
     session_absolute_timeout_hours: int = 8
     login_max_failed_attempts: int = 5
@@ -56,6 +57,15 @@ class Settings(BaseSettings):
                 raise ValueError("DEBUG must be false in production")
             if "finn_dev_only" in self.database_url:
                 raise ValueError("Change the development PostgreSQL password in production")
+            if not self.firebase_project_id.strip():
+                raise ValueError("FIREBASE_PROJECT_ID is required in production")
+            if not self.frontend_url.startswith("https://"):
+                raise ValueError("FRONTEND_URL must use HTTPS in production")
+            origins = self.cors_origin_list
+            if not origins or any(not origin.startswith("https://") for origin in origins):
+                raise ValueError("Production CORS_ORIGINS must contain only explicit HTTPS origins")
+            if "*" in origins or any("localhost" in origin or "127.0.0.1" in origin for origin in origins):
+                raise ValueError("Production CORS_ORIGINS cannot contain wildcards or local development origins")
         return self
 
     @property
