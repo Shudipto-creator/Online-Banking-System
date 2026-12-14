@@ -82,7 +82,8 @@ def main() -> None:
         db.commit()
         print("FINN demo data created: 1 admin, 2 customers, 3 accounts, 15 transfers.")
         print("Admin:", admin.email)
-        print("Customers: alice@example.test, bob@example.test")
+        print("Customer A:", alice.email)
+        print("Customer B:", bob.email)
         print("Account numbers are synthetic and only for local demonstration.")
     except Exception:
         db.rollback()
