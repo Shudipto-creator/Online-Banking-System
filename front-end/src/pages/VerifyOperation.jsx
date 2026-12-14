@@ -12,7 +12,17 @@ export default function VerifyOperation() {
   const challengeToken = params.get("challenge_token");
   const destinationNumber = params.get("destination_account_number");
   const nickname = params.get("nickname");
-  const returnUrl = params.get("return_url") || "http://localhost:5174";
+  const configuredPwaUrl = import.meta.env.VITE_PWA_BASE_URL || "http://localhost:5174";
+  const requestedReturnUrl = params.get("return_url") || configuredPwaUrl;
+  let returnUrl = configuredPwaUrl;
+  try {
+    const requested = new URL(requestedReturnUrl);
+    const allowed = new URL(configuredPwaUrl);
+    // Do not turn the post-verification page into an arbitrary external link.
+    if (requested.origin === allowed.origin) returnUrl = requested.href;
+  } catch {
+    returnUrl = configuredPwaUrl;
+  }
 
   const [email, setEmail] = useState(
     params.get("email") || sessionStorage.getItem("finn_email_for_link") || ""
