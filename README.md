@@ -67,7 +67,7 @@ API documentation is available at `http://localhost:8000/docs`. Run tests with `
 
 Create a Firebase project and enable Authentication > Email/Password > Email link (passwordless sign-in). Add `localhost` to Authentication > Settings > Authorized domains. Configure the web app values in `front-end/.env`.
 
-**Backend credentials use Application Default Credentials (ADC), not a downloaded service-account key by default.** On a developer workstation, install the Google Cloud CLI, run `gcloud init`, then run `gcloud auth application-default login`. Leave `GOOGLE_APPLICATION_CREDENTIALS` unset. The Firebase Admin SDK uses ADC through `credentials.ApplicationDefault()`.
+**Backend credentials use Application Default Credentials (ADC), not a downloaded service-account key by default.** On a developer workstation, install the Google Cloud CLI, run `gcloud init`, then run `gcloud auth application-default login`. Remove any existing `GOOGLE_APPLICATION_CREDENTIALS` line from `.env` and clear that environment variable in the terminal. The Firebase Admin SDK uses ADC through `credentials.ApplicationDefault()`.
 
 For production on Google Cloud, attach a dedicated, least-privileged service account to the runtime (for example, Cloud Run) and leave `GOOGLE_APPLICATION_CREDENTIALS` unset so ADC uses the metadata server. For workloads outside Google Cloud, prefer Workload Identity Federation and configure ADC with its external-account credential configuration. Do not create or store user-managed service-account private keys unless a documented constraint makes federation impossible. Never store these credentials in PostgreSQL or in the repository.
 
