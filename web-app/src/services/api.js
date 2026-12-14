@@ -163,7 +163,7 @@ export async function downloadBillReport(token, billCode, period, format) {
   const response = await safeFetch(
     `${API_BASE_URL}/api/billflow/bills/${encodeURIComponent(billCode)}/report` +
       `?period=${encodeURIComponent(period)}&format=${encodeURIComponent(format)}`,
-    { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    { headers: authHeaders(token) },
   )
   if (!response.ok) {
     if (token) ensureAuthorized(response)
