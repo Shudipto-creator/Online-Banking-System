@@ -1,7 +1,7 @@
 """Customer registration, email verification and session authentication."""
 
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select, func, text
 from sqlalchemy.orm import Session
 from app.config import get_settings
@@ -51,7 +51,7 @@ def verify_email(payload: FirebaseVerifyRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=LoginOut)
-def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     email = str(payload.email).strip().lower()
     remote_ip = request.client.host if request.client else "unknown"
     identity_hash = hash_token(f"{remote_ip}:{email}")
@@ -104,14 +104,24 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     append_audit(db, actor_id=user.id, event_type="auth.login_succeeded", entity_type="session", entity_id=session.id)
     db.commit()
     db.refresh(user)
-    return LoginOut(access_token=raw_token, expires_in=int(lifetime.total_seconds()), user=user)
+    response.set_cookie(
+        key="finn_session",
+        value=raw_token,
+        max_age=int(lifetime.total_seconds()),
+        httponly=True,
+        secure=get_settings().app_env.lower() == "production",
+        samesite="lax",
+        path="/",
+    )
+    return LoginOut(access_token=None, expires_in=int(lifetime.total_seconds()), user=user)
 
 
 @router.post("/logout", status_code=204)
-def logout(current_session: ApiSession = Depends(get_current_session), db: Session = Depends(get_db)):
+def logout(response: Response, current_session: ApiSession = Depends(get_current_session), db: Session = Depends(get_db)):
     current_session.revoked_at = datetime.now(timezone.utc)
     append_audit(db, actor_id=current_session.user_id, event_type="auth.logout", entity_type="session", entity_id=current_session.id)
     db.commit()
+    response.delete_cookie(key="finn_session", path="/", httponly=True, samesite="lax")
     return None
 
 
