@@ -14,7 +14,7 @@ const ModeContext = createContext({
 export const ModeProvider = ({ children }) => {
   const storedMode = (() => {
     try {
-      return localStorage.getItem('cashflow-processing-mode') || 'aws';
+      return localStorage.getItem('finn-processing-mode') || 'aws';
     } catch (e) {
       console.warn('Failed to read stored processing mode:', e);
       return 'aws';
@@ -44,7 +44,7 @@ export const ModeProvider = ({ children }) => {
       const nextMode = data.mode || data.active_mode || "aws";
       setModeState(nextMode);
       try {
-        localStorage.setItem("cashflow-processing-mode", nextMode);
+        localStorage.setItem("finn-processing-mode", nextMode);
       } catch (e) {
         console.warn("Failed to store processing mode:", e);
       }
@@ -76,7 +76,7 @@ export const ModeProvider = ({ children }) => {
       const applied = data.mode || nextMode;
       setModeState(applied);
       try {
-        localStorage.setItem("cashflow-processing-mode", applied);
+        localStorage.setItem("finn-processing-mode", applied);
       } catch (e) {
         console.warn("Failed to store processing mode:", e);
       }
