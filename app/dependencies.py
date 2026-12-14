@@ -1,7 +1,7 @@
 """Authentication and authorization dependencies for API routes."""
 
 from datetime import datetime, timezone
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Cookie, Depends, Header, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -11,11 +11,14 @@ from app.config import get_settings
 
 
 def get_current_session(
-    authorization: str | None = Header(default=None), db: Session = Depends(get_db)
+    authorization: str | None = Header(default=None),
+    session_cookie: str | None = Cookie(default=None, alias="finn_session"),
+    db: Session = Depends(get_db),
 ) -> ApiSession:
-    if not authorization or not authorization.startswith("Bearer "):
+    bearer_token = authorization.removeprefix("Bearer ").strip() if authorization and authorization.startswith("Bearer ") else None
+    token = bearer_token or session_cookie
+    if not token:
         raise HTTPException(status_code=401, detail="Authentication is required")
-    token = authorization.removeprefix("Bearer ").strip()
     if not token:
         raise HTTPException(status_code=401, detail="Authentication is required")
     session = db.scalar(select(ApiSession).where(ApiSession.token_hash == hash_token(token)))
