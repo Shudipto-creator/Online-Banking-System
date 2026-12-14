@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../services/api";
+import { api, downloadStatement } from "../services/api";
 
 const money = (value, currency = "CNY") => new Intl.NumberFormat("en-US", {
   style:"currency", currency, minimumFractionDigits:2
@@ -58,7 +58,7 @@ export default function Dashboard() {
       </section>
       <section className="card">
         <div className="page-heading"><div><div className="eyebrow">Activity</div><h2>Recent transactions</h2></div>
-          {selected && <a className="link" href={`http://localhost:8000/api/accounts/${selected}/statement.csv`} onClick={e=>{e.preventDefault(); const token=sessionStorage.getItem("finn_access_token"); fetch(`http://localhost:8000/api/accounts/${selected}/statement.csv`,{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.blob()).then(blob=>{const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="finn-statement.csv";a.click();URL.revokeObjectURL(url);});}}>Export CSV</a>}
+          {selected && <button className="button button-light button-small" onClick={()=>downloadStatement(selected).catch(err=>setError(err.message))}>Export CSV</button>}
         </div>
         <div className="field" style={{maxWidth:320}}><label>Account history</label><select value={selected} onChange={async e=>{setSelected(e.target.value);try{const r=await api(`/accounts/${e.target.value}/transactions?page=1&page_size=8`);setTransactions(r.items);}catch(err){setError(err.message);}}}>{accounts.map(a=><option value={a.id} key={a.id}>{a.account_type} · {a.account_number}</option>)}</select></div>
         <div className="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
