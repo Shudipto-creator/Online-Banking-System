@@ -13,6 +13,16 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
+  async function loadHistory(accountId) {
+    if (!accountId) { setTransactions([]); return; }
+    setError("");
+    try {
+      const history = await api(`/accounts/${encodeURIComponent(accountId)}/transactions?page=1&page_size=8`);
+      setTransactions(history.items);
+      setSelected(accountId);
+    } catch (err) { setError(err.message); }
+  }
+
   async function load() {
     setLoading(true); setError("");
     try {
@@ -51,7 +61,7 @@ export default function Dashboard() {
             <div className="card-title">{account.account_type} account</div>
             <div className="balance" style={{fontSize:25}}>{money(account.balance, account.currency)}</div>
             <p className="muted">{account.account_number} · <span className="status">{account.status}</span></p>
-            <button className="button button-light button-small" onClick={()=>setSelected(account.id)}>View history</button>
+            <button className="button button-light button-small" onClick={()=>loadHistory(account.id)}>View history</button>
           </article>)}
         </div>
         {accounts.length===0 && <p>No accounts have been assigned yet. Contact the administrator after registration approval.</p>}
@@ -60,7 +70,7 @@ export default function Dashboard() {
         <div className="page-heading"><div><div className="eyebrow">Activity</div><h2>Recent transactions</h2></div>
           {selected && <button className="button button-light button-small" onClick={()=>downloadStatement(selected).catch(err=>setError(err.message))}>Export CSV</button>}
         </div>
-        <div className="field" style={{maxWidth:320}}><label>Account history</label><select value={selected} onChange={async e=>{setSelected(e.target.value);try{const r=await api(`/accounts/${e.target.value}/transactions?page=1&page_size=8`);setTransactions(r.items);}catch(err){setError(err.message);}}}>{accounts.map(a=><option value={a.id} key={a.id}>{a.account_type} · {a.account_number}</option>)}</select></div>
+        <div className="field" style={{maxWidth:320}}><label>Account history</label><select value={selected} onChange={e=>loadHistory(e.target.value)}>{accounts.map(a=><option value={a.id} key={a.id}>{a.account_type} · {a.account_number}</option>)}</select></div>
         <div className="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
           <tbody>{transactions.map(t=><tr key={t.id}><td>{new Date(t.created_at).toLocaleString()}</td><td>{t.reference}</td><td>{t.description}</td><td className={t.amount>=0?"positive":"negative"}>{t.amount>=0?"+":"−"}{money(Math.abs(Number(t.amount)),t.currency)}</td><td><span className="status">{t.direction}</span></td></tr>)}
           {transactions.length===0 && <tr><td colSpan="5">No transactions for this account.</td></tr>}</tbody></table></div>
