@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, ChevronLeft, Copy, Download, FileText, Info, RefreshCw, ShieldCheck, TrendingUp, Upload, XCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
-import BusinessDashboard from '../components/BusinessDashboard.jsx'
 import { downloadBillReport, getBillDetail, getBills, importBillflowStatement } from '../services/api.js'
 import { transactionDate, transactionRows, useDemoBankData } from '../services/useDemoBankData.js'
 import { money } from '../services/money.js'
@@ -215,6 +214,12 @@ export default function BillsPage({ onBack, backLabel = 'Me' }) {
         if (result.bill_code) {
           setDetailCode(result.bill_code)
           setDetail(null)
+          try {
+            const loadedDetail = await getBillDetail(token, result.bill_code, language)
+            setDetail(loadedDetail)
+          } catch (detailLoadError) {
+            setDetailError(detailLoadError.message || t('Could not analyse this statement.'))
+          }
         }
       } else if (result.status === 'duplicate_rows') {
         // Not a rejection: the file was read correctly, but every row is
@@ -324,7 +329,7 @@ export default function BillsPage({ onBack, backLabel = 'Me' }) {
             <button className="billflow-secondary-action" disabled={busy} onClick={() => fileInput.current?.click()}>
               {busy ? <RefreshCw size={16}/> : <Upload size={16}/>}{t('Upload statement')}
             </button>
-            <input ref={fileInput} type="file" accept=".csv,.txt,.xlsx,.xls,.pdf,.docx,.png,.jpg,.jpeg" hidden onChange={onUpload}/>
+            <input ref={fileInput} type="file" accept=".csv,.txt" hidden onChange={onUpload}/>
           </div>
         </div>
 
@@ -348,9 +353,8 @@ export default function BillsPage({ onBack, backLabel = 'Me' }) {
               <TrendingUp size={14}/>{detailBusy && detailCode === bill.bill_code ? t('Loading…') : t('Analyse')}
             </button>
             <button className="billflow-secondary-action" onClick={() => download(bill.bill_code, 'csv')}><Download size={14}/>CSV</button>
-            <button className="billflow-secondary-action" onClick={() => download(bill.bill_code, 'pdf')}><Download size={14}/>PDF</button>
-          </div>
-        </article>)}</div> : <div className="billflow-empty"><FileText size={18}/><span>{t('No bills uploaded yet. Upload a CSV or PDF statement to get an ID.')}</span></div>}
+                      </div>
+        </article>)}</div> : <div className="billflow-empty"><FileText size={18}/><span>{t('No statements uploaded yet. Upload a UTF 8 CSV statement to get an analysis ID.')}</span></div>}
       </section>
 
       {loading && !data ? <div className="billflow-empty"><span>{t('Loading transactions…')}</span></div> : <>
@@ -370,7 +374,29 @@ export default function BillsPage({ onBack, backLabel = 'Me' }) {
       </>}
     </>) : <>
       {/* The analysis destination: business dashboard first, then the audit. */}
-      <BusinessDashboard billCode={detailCode} billLabel={detail?.bill?.filename || detailCode}/>
+      {detail?.analysis && <section className="billflow-card statement-analysis-card">
+        <div className="section-heading"><div><p className="eyebrow">{t('STATEMENT ANALYSIS')}</p><h2>{t('Income and spending summary')}</h2></div><span className="billflow-count">{detail.analysis.totals?.transaction_count || 0}</span></div>
+        <div className="billflow-metrics">
+          <article className="billflow-metric"><span>{t('Total income')}</span><strong>{money(detail.analysis.totals?.income || 0, language, detail.bill?.currency || 'CNY')}</strong></article>
+          <article className="billflow-metric"><span>{t('Total spending')}</span><strong>{money(detail.analysis.totals?.spending || 0, language, detail.bill?.currency || 'CNY')}</strong></article>
+          <article className="billflow-metric"><span>{t('Net cash flow')}</span><strong>{money(detail.analysis.totals?.net || 0, language, detail.bill?.currency || 'CNY')}</strong></article>
+        </div>
+        <div className="section-heading"><div><p className="eyebrow">{t('SPENDING CATEGORIES')}</p><h2>{t('Where the money went')}</h2></div></div>
+        {detail.analysis.categories?.length ? <div className="billflow-category-list">{detail.analysis.categories.map((item) => {
+          const maximum = Math.max(...detail.analysis.categories.map((category) => Number(category.total) || 0), 1)
+          return <div className="billflow-category" key={item.name}>
+            <div className="billflow-category-heading"><b>{t(item.name)}</b><span>{money(item.total, language, detail.bill?.currency || 'CNY')} · {item.count}</span></div>
+            <div className="billflow-progress"><i style={{width: `${Math.max(2, Math.min(100, Number(item.total) / maximum * 100))}%`}}/></div>
+          </div>
+        })}</div> : <p className="billflow-empty-copy">{t('No outgoing transactions were found in this statement.')}</p>}
+        {detail.analysis.recurring?.length > 0 && <>
+          <div className="section-heading"><div><p className="eyebrow">{t('REPEATED CHARGES')}</p><h2>{t('Possible subscriptions')}</h2></div></div>
+          <div className="billflow-transactions">{detail.analysis.recurring.map((item) => <article className="billflow-transaction" key={item.name}>
+            <div><b>{item.name}</b><small>{t('{count} similar charges').replace('{count}', String(item.count))} · {t('Last seen')} {item.last_date}</small></div>
+            <strong>{money(item.average, language, detail.bill?.currency || 'CNY')}<small>{t('per charge')}</small></strong>
+          </article>)}</div>
+        </>}
+      </section>}
 
       {detailError && <p className="billflow-feedback billflow-error" role="alert">{detailError}</p>}
 
