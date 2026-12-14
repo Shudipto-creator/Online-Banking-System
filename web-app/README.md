@@ -55,7 +55,7 @@ Beneficiary creation uses the same step up verification flow. The challenge is t
 
 ## Features retained from the original product
 
-The original CFO chat, bills analysis and subscriptions screens remain in the PWA shell and retain their visual components. Their older service calls are not part of the current PostgreSQL banking API and have not been migrated in this change. They must be treated as legacy demo features until their respective backend services and tests are implemented. The active banking features are accounts, activity, transfers, beneficiaries and notifications.
+The original CFO chat, bills analysis and subscriptions components remain in the source tree, but they are not mounted or navigable in this course edition because their older service endpoints are not part of the current PostgreSQL banking API. Selecting their retained shortcuts displays a clear availability message instead of making a failing API request. They can be re-enabled after their backend services and tests are migrated. The active banking features are accounts, activity, transfers, beneficiaries, notifications and profile editing.
 
 ## Security boundary
 
