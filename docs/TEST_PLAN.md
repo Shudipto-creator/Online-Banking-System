@@ -141,6 +141,11 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 | BILL-11 | Report | Download an owned statement report as CSV | CSV content is returned | Automated PostgreSQL API |
 | BILL-12 | Authentication | Upload a statement without a session | Unauthorized response is returned | Automated PostgreSQL API |
 
+| BILL-13 | Currency audit | Upload a statement with an explicit currency column | Audit identifies currency as supplied by the file and does not invent a confidence score | Automated PostgreSQL API |
+| BILL-14 | Currency audit | Upload a statement with no currency column | Configured default is clearly labelled as an assumption | Automated PostgreSQL API |
+| BILL-15 | Currency totals | Import statements in two currencies and request an aggregate without choosing a currency | Conflict is returned rather than combining unlike amounts | Automated PostgreSQL API |
+| BILL-16 | Reporting period | Request a weekly, monthly or annual report | Only rows inside the selected period are included | Automated PostgreSQL API |
+
 The statement import audit in this course edition is a basic parser and completeness summary. It does not claim full OCR, file container or tampering analysis. Subscription results are estimates from statement history. They do not verify an active contract and cannot cancel a merchant subscription.
 
 ## 7. Current automated test mapping
@@ -156,6 +161,6 @@ The statement import audit in this course edition is a basic parser and complete
 - Risk policy tests: tests/test_risk.py.
 - Token helper tests: tests/test_security.py.
 - Audit digest tests: tests/test_audit.py.
-- Statement import, ownership, duplicate detection, parsing and report tests: tests/test_api_billflow.py.
+- Statement import, ownership, duplicate detection, parsing, currency audit, mixed currency handling, period filtering and report tests: tests/test_api_billflow.py.
 
 The matrix deliberately distinguishes test cases already represented in automated code from cases that still require a manual or additional automated check. Do not report all catalogue entries as automated unless their tests exist.
