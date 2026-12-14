@@ -1,6 +1,6 @@
-# CASHFLOW Frontend
+# FINN Frontend
 
-React 18 + Vite frontend for the CASHFLOW AI Chief Financial Officer platform.
+React 18 + Vite frontend for the FINN AI Chief Financial Officer platform.
 
 ## Tech Stack
 
