@@ -86,21 +86,27 @@ export const requestPasswordRecovery = (email) =>
   request('/api/auth/password-recovery/request', { email })
 export const completePasswordRecovery = ({ email, challenge_id, code, new_password }) =>
   request('/api/auth/password-recovery/complete', { email, challenge_id, code, new_password })
-export const chatWithCfoAi = (message, token, options = {}) => request('/api/banking/agent/chat', { message, ...options }, token)
+// Read only assistant API. The request contains no transfer, approval or tool action fields.
+export const getAssistantStatus = (token) =>
+  bankingRequest('/api/assistant/status', {}, token)
+
+export const chatWithCfoAi = (message, token, options = {}) =>
+  bankingRequest('/api/assistant/chat', {
+    method: 'POST',
+    body: {
+      message,
+      ...(options.conversation_id ? { conversation_id: options.conversation_id } : {}),
+    },
+  }, token)
+
 export async function getCfoConversation(token, conversationId) {
-  const query = conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : ''
-  const response = await safeFetch(`${API_BASE_URL}/api/banking/agent/chat/history${query}`, {
-    headers: authHeaders(token),
-  })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    if (token) ensureAuthorized(response)
-    throw new Error(apiErrorMessage(data, 'Could not load your FINN conversation.'))
-  }
-  return data
+  if (!conversationId) return null
+  return bankingRequest(
+    `/api/assistant/conversations/${encodeURIComponent(conversationId)}`,
+    {},
+    token,
+  )
 }
-export const approveSandboxTransfer = (intent_id, approval_id, token) =>
-  request('/api/banking/agent/transfer/approve', { intent_id, approval_id }, token)
 
 async function billflowRequest(path, token, options = {}) {
   const response = await safeFetch(`${API_BASE_URL}/api/billflow${path}`, {
