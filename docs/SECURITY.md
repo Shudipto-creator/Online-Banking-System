@@ -13,7 +13,7 @@
 - Unique idempotency key, unique account number, unique customer email and beneficiary uniqueness constraint.
 - Append-only ledger and audit-log database triggers, hash-chained audit events and account-to-ledger reconciliation.
 - Exact CORS allowlist and baseline security response headers.
-- Production configuration rejects the development secret and debug mode.
+- Production configuration rejects example or development secrets, debug mode, missing Firebase project ID, non-HTTPS frontend origins, wildcard or local CORS origins, and uses PostgreSQL TLS.
 
 ## Known gaps and deployment blockers
 
