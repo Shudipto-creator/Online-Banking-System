@@ -34,7 +34,7 @@ flowchart TB
     Audit --> DB
 ```
 
-The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries and notifications use the current API. Firebase email-link completion is handled by the primary portal's verification route. The PWA's legacy CFO chat, bills analysis and subscriptions screens remain outside the integrated banking API.
+The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries and notifications use the current API. Firebase email-link completion is handled by the primary portal's verification route. The PWA's legacy CFO chat, bills analysis and subscriptions components remain in the source tree but are not mounted or navigable until their services are migrated to the integrated banking API.
 
 ## Backend layers
 
