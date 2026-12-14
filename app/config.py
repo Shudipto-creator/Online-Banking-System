@@ -57,8 +57,8 @@ class Settings(BaseSettings):
         if parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("AI_BASE_URL cannot contain credentials, query parameters or fragments")
         local_hosts = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
-        if parsed.scheme != "https" and parsed.hostname not in local_hosts:
-            raise ValueError("AI_BASE_URL must use localhost HTTP or HTTPS for a remote endpoint")
+        if parsed.hostname not in local_hosts:
+            raise ValueError("AI_BASE_URL must point to a local model server. Remote model providers are not enabled in this course edition.")
         return value
 
     @field_validator("currency")
