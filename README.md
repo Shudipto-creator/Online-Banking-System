@@ -32,6 +32,21 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 - `docs/`: architecture, decisions, project records and submission notes.
 - `scripts/`: database bootstrap, demo seed and verification helpers.
 
+## Engineering and submission documentation
+
+- docs/REQUIREMENTS.md: functional and non-functional requirements with traceability.
+- docs/USE_CASES.md: actors, use cases, user stories and acceptance criteria.
+- docs/ARCHITECTURE.md: system architecture, data model and transfer sequence.
+- docs/UML_DIAGRAM_GUIDE.md: UML and activity diagram specifications.
+- docs/PROJECT_MANAGEMENT.md: work breakdown, schedule, milestones and risks.
+- docs/TEST_PLAN.md: test strategy and acceptance matrix.
+- docs/API_REFERENCE.md: implemented REST API routes.
+- docs/FINAL_REPORT.md: complete software engineering project report.
+- docs/PRESENTATION_OUTLINE.md: 14-slide final presentation plan.
+- docs/DEMO_SCRIPT.md: setup, demonstration steps and viva topics.
+- docs/SECURITY.md: implemented controls and remaining production blockers.
+- docs/CONTRIBUTIONS.md and docs/AI_USAGE_LOG.md: prior-work and AI assistance disclosure.
+
 ## Local development
 
 1. Install Docker Desktop or Docker Engine with Compose.
