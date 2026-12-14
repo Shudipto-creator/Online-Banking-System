@@ -14,7 +14,7 @@ import re
 import secrets
 import statistics
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -490,6 +490,52 @@ def list_bills(
     }
 
 
+
+def _select_currency_rows(
+    db: Session,
+    user: User,
+    currency: str | None,
+) -> tuple[list[StatementTransaction], str]:
+    available = set(db.scalars(
+        select(StatementTransaction.currency)
+        .where(StatementTransaction.user_id == user.id)
+        .distinct()
+    ).all())
+    if currency:
+        selected_currency = currency.strip().upper()
+    else:
+        if len(available) > 1:
+            raise HTTPException(
+                status_code=409,
+                detail="Your uploaded statements contain multiple currencies. Specify the currency parameter to calculate a meaningful total.",
+            )
+        selected_currency = next(iter(available), get_settings().currency)
+    rows = db.scalars(
+        select(StatementTransaction).where(
+            StatementTransaction.user_id == user.id,
+            StatementTransaction.currency == selected_currency,
+        )
+    ).all()
+    return rows, selected_currency
+
+
+def _filter_report_period(
+    rows: list[StatementTransaction],
+    period: str,
+) -> tuple[list[StatementTransaction], date | None, date | None]:
+    if not rows:
+        return [], None, None
+    latest = max(row.transaction_date for row in rows)
+    if period == "weekly":
+        start = latest - timedelta(days=6)
+    elif period == "monthly":
+        start = latest.replace(day=1)
+    else:
+        start = latest.replace(month=1, day=1)
+    filtered = [row for row in rows if start <= row.transaction_date <= latest]
+    return filtered, start, latest
+
+
 @router.get("/transactions")
 def list_transactions(
     limit: int = Query(100, ge=1, le=500),
@@ -521,15 +567,19 @@ def list_transactions(
 
 
 @router.get("/overview")
-def overview(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    rows = db.scalars(select(StatementTransaction).where(StatementTransaction.user_id == user.id)).all()
+def overview(
+    currency: str | None = Query(default=None, min_length=3, max_length=3, pattern="^[A-Za-z]{3}$"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    rows, selected_currency = _select_currency_rows(db, user, currency)
     analysis = _analyse(rows)
     return {
         **analysis["totals"],
         "categories": analysis["categories"],
         "monthly": analysis["monthly"],
         "recurring": analysis["recurring"],
-        "currency": rows[0].currency if rows else get_settings().currency,
+        "currency": selected_currency,
     }
 
 
@@ -600,10 +650,14 @@ def anomalies(
 
 
 @router.get("/summary")
-def summary(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    rows = db.scalars(select(StatementTransaction).where(StatementTransaction.user_id == user.id)).all()
+def summary(
+    currency: str | None = Query(default=None, min_length=3, max_length=3, pattern="^[A-Za-z]{3}$"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    rows, selected_currency = _select_currency_rows(db, user, currency)
     analysis = _analyse(rows)
-    return {"currency": rows[0].currency if rows else get_settings().currency,
+    return {"currency": selected_currency,
             "totals": analysis["totals"], "categories": analysis["categories"], "monthly": analysis["monthly"]}
 
 
@@ -616,10 +670,18 @@ def bill_report(
     user: User = Depends(get_current_user),
 ):
     item = _owned_import(db, user, bill_code)
-    rows = _rows_for_import(db, user, item)
+    all_rows = _rows_for_import(db, user, item)
+    rows, period_start, period_end = _filter_report_period(all_rows, period)
     analysis = _analyse(rows)
     if fmt == "json":
-        return {"bill": item.bill_code, "period": period, "currency": item.currency, **analysis}
+        return {
+            "bill": item.bill_code,
+            "period": period,
+            "date_from": period_start.isoformat() if period_start else None,
+            "date_to": period_end.isoformat() if period_end else None,
+            "currency": item.currency,
+            **analysis,
+        }
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["date", "description", "amount", "currency", "category", "recurring"])
