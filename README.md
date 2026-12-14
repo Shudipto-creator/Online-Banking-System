@@ -39,7 +39,7 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 3. Start PostgreSQL with `docker compose up -d db`.
 4. Create a Python 3.11 virtual environment and install `requirements.txt`.
 5. Run `alembic upgrade head`.
-6. Set `SEED_ADMIN_PASSWORD` and `SEED_CUSTOMER_PASSWORD` in `.env` to unique demo-only passwords of at least 12 characters.
+6. Set `SEED_ADMIN_EMAIL`, `SEED_ALICE_EMAIL`, `SEED_BOB_EMAIL`, `SEED_ADMIN_PASSWORD` and `SEED_CUSTOMER_PASSWORD` in `.env`. Use valid email addresses you control if you plan to demonstrate Firebase verification, and unique demo-only passwords of at least 12 characters.
 7. Run `python -m scripts.seed_demo` to insert synthetic demo data.
 8. Start the API with `uvicorn app.main:app --reload`.
 9. In another terminal, run `cd front-end && npm install && npm run dev`.
