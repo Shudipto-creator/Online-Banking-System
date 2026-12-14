@@ -1,6 +1,6 @@
 def test_login_issues_http_only_cookie_and_logout_revokes_session(client):
     login = client.post("/api/auth/login", json={
-        "email": "alice@example.test", "password": "Alice-FINN-Password-2026",
+        "email": "alice@example.com", "password": "Alice-FINN-Password-2026",
     })
     assert login.status_code == 200
     assert login.json()["access_token"] is None
@@ -11,7 +11,7 @@ def test_login_issues_http_only_cookie_and_logout_revokes_session(client):
 
     profile = client.get("/api/auth/me")
     assert profile.status_code == 200
-    assert profile.json()["email"] == "alice@example.test"
+    assert profile.json()["email"] == "alice@example.com"
 
     logout = client.post("/api/auth/logout")
     assert logout.status_code == 204
@@ -20,14 +20,14 @@ def test_login_issues_http_only_cookie_and_logout_revokes_session(client):
 
 def test_login_rejects_unverified_or_pending_customer(client):
     response = client.post("/api/auth/login", json={
-        "email": "not-registered@example.test", "password": "Wrong-password-123",
+        "email": "not-registered@example.com", "password": "Wrong-password-123",
     })
     assert response.status_code == 401
 
 
 def test_admin_role_is_required_for_admin_endpoints(client):
     login = client.post("/api/auth/login", json={
-        "email": "alice@example.test", "password": "Alice-FINN-Password-2026",
+        "email": "alice@example.com", "password": "Alice-FINN-Password-2026",
     })
     assert login.status_code == 200
     response = client.get("/api/admin/customers")
