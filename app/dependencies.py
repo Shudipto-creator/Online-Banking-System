@@ -19,8 +19,6 @@ def get_current_session(
     token = bearer_token or session_cookie
     if not token:
         raise HTTPException(status_code=401, detail="Authentication is required")
-    if not token:
-        raise HTTPException(status_code=401, detail="Authentication is required")
     session = db.scalar(select(ApiSession).where(ApiSession.token_hash == hash_token(token)))
     now = datetime.now(timezone.utc)
     if not session or session.revoked_at or session.expires_at <= now:
