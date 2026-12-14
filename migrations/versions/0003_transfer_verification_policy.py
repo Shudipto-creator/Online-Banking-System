@@ -4,7 +4,7 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
 
-revision = "0003_transfer_verification_policy"
+revision = "0003_transfer_policy"
 down_revision = "0002_challenge_created_at"
 branch_labels = None
 depends_on = None
