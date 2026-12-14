@@ -1,7 +1,7 @@
 """Customer registration, email verification and session authentication."""
 
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy import select, func, text
 from sqlalchemy.orm import Session
 from app.config import get_settings
@@ -64,9 +64,10 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
         db.rollback()
         raise HTTPException(status_code=429, detail="Too many login attempts. Wait one minute and try again.")
     db.add(LoginAttempt(identity_hash=identity_hash))
+    login_now = datetime.now(timezone.utc)
     db.execute(
         text("DELETE FROM login_attempts WHERE created_at < :cutoff"),
-        {"cutoff": now - timedelta(days=7)},
+        {"cutoff": login_now - timedelta(days=7)},
     )
     db.commit()
     user = db.scalar(select(User).where(User.email == email).with_for_update())
@@ -117,10 +118,23 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
 
 
 @router.post("/logout", status_code=204)
-def logout(response: Response, current_session: ApiSession = Depends(get_current_session), db: Session = Depends(get_db)):
-    current_session.revoked_at = datetime.now(timezone.utc)
-    append_audit(db, actor_id=current_session.user_id, event_type="auth.logout", entity_type="session", entity_id=current_session.id)
-    db.commit()
+def logout(
+    response: Response,
+    authorization: str | None = Header(default=None),
+    session_cookie: str | None = Cookie(default=None, alias="finn_session"),
+    db: Session = Depends(get_db),
+):
+    bearer_token = authorization.removeprefix("Bearer ").strip() if authorization and authorization.startswith("Bearer ") else None
+    token = bearer_token or session_cookie
+    if token:
+        current_session = db.scalar(select(ApiSession).where(ApiSession.token_hash == hash_token(token)))
+        if current_session and not current_session.revoked_at:
+            current_session.revoked_at = datetime.now(timezone.utc)
+            append_audit(
+                db, actor_id=current_session.user_id, event_type="auth.logout",
+                entity_type="session", entity_id=current_session.id,
+            )
+            db.commit()
     response.delete_cookie(key="finn_session", path="/", httponly=True, samesite="lax")
     return None
 
