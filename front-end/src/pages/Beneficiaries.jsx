@@ -16,8 +16,8 @@ export default function Beneficiaries() {
     event.preventDefault();setError("");setMessage("");setBusy(true);
     try{
       const challenge=await api("/beneficiaries/prepare",{method:"POST",body:form});
-      const params=new URLSearchParams({type:"beneficiary",challenge_id:challenge.challenge_id,
-        challenge_token:challenge.challenge_token,destination_account_number:form.destination_account_number,nickname:form.nickname});
+      const params=new URLSearchParams({type:"beneficiary",challenge_id:challenge.challenge_id,challenge_token:challenge.challenge_token,
+        target_id:challenge.target_id,destination_account_number:form.destination_account_number,nickname:form.nickname});
       sessionStorage.setItem("finn_email_for_link",user.email);
       await sendEmailLink(user.email,`${window.location.origin}/verify-operation?${params.toString()}`);
       setMessage("A Firebase email sign-in link was sent. Open it to confirm and add this beneficiary.");
