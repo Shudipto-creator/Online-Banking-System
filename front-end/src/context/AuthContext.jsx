@@ -1,75 +1,52 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { login as apiLogin } from '../services/api';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { authApi, setAccessToken } from "../services/api";
 
 const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
+export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    let storedUser = null;
+  const refreshUser = useCallback(async () => {
+    if (!sessionStorage.getItem("finn_access_token")) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
     try {
-      const raw = localStorage.getItem('user');
-      storedUser = raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      console.warn('Failed to parse stored user:', e);
-      localStorage.removeItem('user');
+      setUser(await authApi.me());
+    } catch {
+      setAccessToken(null);
+      setUser(null);
+    } finally {
+      setLoading(false);
     }
-
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(storedUser);
-    }
-
-    setLoading(false);
   }, []);
 
-  const login = async (email, password) => {
-    try {
-      const response = await apiLogin(email, password);
-      const { access_token, user: userData } = response.data;
+  useEffect(() => { refreshUser(); }, [refreshUser]);
 
-      setToken(access_token);
-      setUser(userData);
+  const login = useCallback(async (email, password) => {
+    const result = await authApi.login({ email, password });
+    setAccessToken(result.access_token);
+    setUser(result.user);
+    return result.user;
+  }, []);
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(userData));
-
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        error: error.response?.data?.error?.message || 'Login failed',
-      };
+  const logout = useCallback(async () => {
+    try { await authApi.logout(); } finally {
+      setAccessToken(null);
+      setUser(null);
     }
-  };
+  }, []);
 
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-  };
-
-  const value = {
-    user,
-    token,
-    isAuthenticated: !!token,
-    loading,
-    login,
-    logout,
-  };
-
+  const value = useMemo(() => ({ user, loading, login, logout, refreshUser, setUser }), [
+    user, loading, login, logout, refreshUser
+  ]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
+}
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
-};
+export function useAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("useAuth must be used inside AuthProvider");
+  return value;
+}
