@@ -64,9 +64,22 @@ API documentation is available at `http://localhost:8000/docs`. Run tests with `
 
 ## Firebase setup
 
-Create a Firebase project on the Spark plan and enable Authentication > Email/Password > Email link (passwordless sign-in). Add the local web origin and deployed test origin to Authorized domains. Configure the frontend Firebase web configuration and the backend Firebase project ID. For backend token verification, configure Application Default Credentials or `GOOGLE_APPLICATION_CREDENTIALS` to point to a service-account file kept outside this repository.
+Create a Firebase project and enable Authentication > Email/Password > Email link (passwordless sign-in). Add `localhost` to Authentication > Settings > Authorized domains. Configure the web app values in `front-end/.env`.
 
-The native Firebase email-link feature is not a six-digit numeric email OTP. The backend adds an operation-specific, expiring, single-use challenge and verifies the Firebase ID token before confirming the operation. Spark email quotas make this suitable for a controlled demonstration, not high-volume banking.
+**Backend credentials use Application Default Credentials (ADC), not a downloaded service-account key by default.** On a developer workstation, install the Google Cloud CLI, run `gcloud init`, then run `gcloud auth application-default login`. Leave `GOOGLE_APPLICATION_CREDENTIALS` unset. The Firebase Admin SDK uses ADC through `credentials.ApplicationDefault()`.
+
+For production on Google Cloud, attach a dedicated, least-privileged service account to the runtime (for example, Cloud Run) and leave `GOOGLE_APPLICATION_CREDENTIALS` unset so ADC uses the metadata server. For workloads outside Google Cloud, prefer Workload Identity Federation and configure ADC with its external-account credential configuration. Do not create or store user-managed service-account private keys unless a documented constraint makes federation impossible. Never store these credentials in PostgreSQL or in the repository.
+
+The native Firebase email-link feature is not a six-digit numeric email OTP. The backend adds an operation-specific, expiring, single-use challenge and verifies the Firebase ID token before confirming the operation. Firebase email sending quotas and usage limits make this appropriate for a controlled demonstration, not high-volume banking.
+
+Local development authentication commands:
+
+```powershell
+gcloud init
+gcloud auth application-default login
+```
+
+Run the backend directly on the host when using local ADC. The containerized API service is intended for deployments where the runtime provides its own workload identity, or where a supported ADC configuration is deliberately mounted.
 
 ## Production-readiness boundary
 
