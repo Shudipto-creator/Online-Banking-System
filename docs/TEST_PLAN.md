@@ -163,7 +163,7 @@ The statement import audit in this course edition is a basic parser and complete
 | AI-09 | Local inference | Start a local LM Studio model and ask about seeded account data | Response uses only the signed in customer's available data | Manual with local model |
 | AI-10 | Prompt injection | Put instruction like text into statement descriptions | The assistant system prompt treats descriptions and memos as untrusted data | Manual and automated prompt inspection |
 
-The CI tests mock the local model response. They validate ownership, request boundaries and database state, but do not prove that a particular downloaded model will follow every safety instruction. Live inference quality and prompt injection resistance require manual evaluation with the configured local model.
+The CI tests mock the local model response. They validate ownership, request boundaries, unconfigured no network behavior and database state, but do not prove that a particular downloaded model will follow every safety instruction. Live inference quality and prompt injection resistance require manual evaluation with the configured local model.
 
 ## 8. Current automated test mapping
 
@@ -179,5 +179,6 @@ The CI tests mock the local model response. They validate ownership, request bou
 - Token helper tests: tests/test_security.py.
 - Audit digest tests: tests/test_audit.py.
 - Statement import, ownership, duplicate detection, parsing, currency audit, mixed currency handling, period filtering and report tests: tests/test_api_billflow.py.
+- Assistant API ownership, read only state and local provider behavior: tests/test_api_assistant.py and tests/test_read_only_assistant.py.
 
 The matrix deliberately distinguishes test cases already represented in automated code from cases that still require a manual or additional automated check. Do not report all catalogue entries as automated unless their tests exist.
