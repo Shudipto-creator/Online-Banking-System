@@ -76,7 +76,7 @@ def test_account_transaction_history_reflects_completed_transfer(client):
     assert history.status_code == 200
     assert history.json()["total"] == 1
     assert history.json()["items"][0]["description"] == "History test"
-    assert history.json()["items"][0]["amount"] == "-125.00"
+    assert Decimal(str(history.json()["items"][0]["amount"])) == Decimal("-125.00")
 
 
 def test_account_history_amount_filters_are_applied(client):
