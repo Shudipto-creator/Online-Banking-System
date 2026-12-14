@@ -2,15 +2,15 @@
 
 from datetime import datetime, time, timezone
 from decimal import Decimal
-from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.config import get_settings
-from app.models import Account, ApiSession, LedgerEntry, Notification, Transfer, User, utcnow
+from app.models import Account, LedgerEntry, SystemLimit, Transfer, User, utcnow
 from app.services.audit import append_audit
 from app.services.notifications import notify
+from app.services.limits import read_limit
 
 
 def execute_transfer(db: Session, *, transfer: Transfer, actor: User) -> Transfer:
@@ -40,7 +40,7 @@ def execute_transfer(db: Session, *, transfer: Transfer, actor: User) -> Transfe
             raise HTTPException(status_code=409, detail="Both accounts must be active")
         if source.currency != destination.currency or source.currency != current.currency:
             raise HTTPException(status_code=409, detail="Transfers between different currencies are not supported")
-        if current.amount <= 0 or current.amount > get_settings().transfer_per_transaction_limit:
+        if current.amount <= 0 or current.amount > read_limit(db, "per_transaction_limit"):
             raise HTTPException(status_code=422, detail="Transfer amount is outside the permitted range")
         if source.balance < current.amount:
             raise HTTPException(status_code=409, detail="Insufficient available balance")
@@ -51,7 +51,7 @@ def execute_transfer(db: Session, *, transfer: Transfer, actor: User) -> Transfe
             Transfer.source_account_id == source.id,
             Transfer.status == "completed", Transfer.created_at >= day_start,
         )) or Decimal("0.00")
-        daily_cap = min(source.daily_limit, get_settings().transfer_daily_limit)
+        daily_cap = min(source.daily_limit, read_limit(db, "daily_limit"))
         if sent_today + current.amount > daily_cap:
             raise HTTPException(status_code=409, detail="Daily transfer limit would be exceeded")
 
