@@ -47,6 +47,12 @@ FINN does not connect to a bank, payment network, card scheme, clearing service 
 | FR-24 | Audit history | Must | Sensitive events create append-only, hash-chained audit entries. An administrator can inspect and verify the chain. |
 | FR-25 | Reconciliation | Must | An administrator can compare each account balance with the sum of its ledger entries. |
 | FR-26 | Service health | Should | The API health endpoint confirms the PostgreSQL connection. |
+| FR-27 | Statement import | Should | An authenticated customer can upload a UTF 8 CSV or TXT statement up to 5 MiB. The parser validates dates, descriptions, amounts and currency before storing normalized rows in PostgreSQL. |
+| FR-28 | Statement ownership | Must | A customer can list, inspect and export only statement imports and transaction rows associated with their own user ID. |
+| FR-29 | Duplicate statement protection | Should | Uploading the exact same file again for the same customer returns the existing statement reference without inserting rows again. |
+| FR-30 | Statement analysis | Should | A customer can view income, spending, net cash flow, category totals and a CSV report for an owned statement. |
+| FR-31 | Recurring payment detection | Could | FINN can identify possible recurring outgoing payments from repeated merchant descriptions, payment intervals and amount consistency. Results are labelled as estimates, not verified subscriptions. |
+| FR-32 | Currency safe aggregation | Must | Aggregate statement summaries never add amounts from different currencies. A customer with more than one imported currency must select a currency before requesting a total. |
 
 ## 4. Non-functional requirements
 
@@ -64,6 +70,8 @@ FINN does not connect to a bank, payment network, card scheme, clearing service 
 | NFR-10 | Testability | Backend rules are covered by automated unit and PostgreSQL integration tests. Both React workspaces have build checks. |
 | NFR-11 | Configuration safety | Production configuration rejects development secrets, debug mode, insecure origins and a missing Firebase project ID. |
 | NFR-12 | Deployment boundary | The course prototype must not be described as a regulated bank or used to handle real funds. |
+| NFR-13 | Upload safety | Statement uploads are restricted to UTF 8 CSV or TXT, a 5 MiB file limit and 20,000 rows. Ambiguous dates, mixed currencies and amounts with more than two fractional digits are rejected. Raw uploaded file bytes are parsed in memory and are not written to disk. |
+| NFR-14 | Statement privacy | Imported statement rows and references are scoped by the authenticated user ID. The import digest is unique per user to prevent exact duplicate imports. |
 
 ## 5. Business rules
 
@@ -82,7 +90,7 @@ FINN does not connect to a bank, payment network, card scheme, clearing service 
 
 ## 6. Scope exclusions
 
-External payments, cash withdrawal, deposits through a real provider, card issuance, interest calculation, loan processing, KYC/AML, sanctions screening, fraud operations, interbank settlement and regulatory reporting are outside the prototype. These exclusions prevent the user interface from implying that the system is a real bank.
+External payments, cash withdrawal, deposits through a real provider, card issuance, interest calculation, loan processing, KYC/AML, sanctions screening, fraud operations, interbank settlement, regulatory reporting, PDF and image statement OCR, and cancellation of third party subscriptions are outside the current prototype. Statement analysis is limited to basic CSV and TXT parsing and heuristic categorization. These exclusions prevent the user interface from implying that the system is a real bank.
 
 ## 7. Requirements traceability
 
@@ -90,6 +98,7 @@ External payments, cash withdrawal, deposits through a real provider, card issua
 |---|---|---|
 | FR-01 to FR-07 | app/routers/auth.py, app/dependencies.py, app/security.py | tests/test_api_auth.py, tests/test_api_sessions.py |
 | FR-08 to FR-11 | app/routers/banking.py | tests/test_api_accounts.py |
+| FR-27 to FR-32 | app/routers/billflow.py, app/models.py and migration 0004 | tests/test_api_billflow.py |
 | FR-12 to FR-17 | app/routers/banking.py, app/routers/verification.py, app/services/transfers.py | tests/test_api_transfers.py |
 | FR-18 | app/routers/banking.py and verification service | tests/test_api_beneficiaries.py |
 | FR-21 | app/routers/banking.py and notification service | tests/test_api_notifications.py |

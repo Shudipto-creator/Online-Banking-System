@@ -2,7 +2,7 @@
 
 ## System boundary
 
-FINN is a course-scale online banking prototype for synthetic data. It supports account registration, email verification, administrator approval, customer account views, internal transfers, beneficiaries, and administrative oversight. It does not connect to external payment rails, card networks, clearing systems, real identity providers, or real customer funds.
+FINN is a course-scale online banking prototype for synthetic data. It supports account registration, email verification, administrator approval, customer account views, internal transfers, beneficiaries, customer uploaded statement analysis and administrative oversight. It does not connect to external payment rails, card networks, clearing systems, real identity providers, or real customer funds.
 
 ## Container and component view
 
@@ -34,7 +34,7 @@ flowchart TB
     Audit --> DB
 ```
 
-The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries and notifications use the current API. Firebase email-link completion is handled by the primary portal's verification route. The PWA's legacy CFO chat, bills analysis and subscriptions components remain in the source tree but are not mounted or navigable until their services are migrated to the integrated banking API.
+The `front-end/` portal and restored `web-app/` PWA are two clients of the same FastAPI and PostgreSQL banking API. Both use the server-managed HttpOnly session cookie. The PWA dashboard, account activity, internal transfers, beneficiaries, notifications, Bills page and Subscriptions page use the current API. Firebase email-link completion is handled by the primary portal's verification route. The statement analysis router stores normalized statement rows in PostgreSQL and scopes every read to the current user. The original AI chat remains outside the integrated API until its model provider and read only access policy are migrated.
 
 ## Backend layers
 
@@ -93,6 +93,9 @@ erDiagram
     ACCOUNTS ||--o{ LEDGER_ENTRIES : records
     USERS ||--o{ OPERATION_CHALLENGES : requests
     USERS ||--o{ NOTIFICATIONS : receives
+    USERS ||--o{ STATEMENT_IMPORTS : uploads
+    STATEMENT_IMPORTS ||--o{ STATEMENT_TRANSACTIONS : contains
+    USERS ||--o{ STATEMENT_TRANSACTIONS : owns
     USERS ||--o{ AUDIT_LOG : actor
 ```
 
@@ -105,6 +108,14 @@ erDiagram
 - A transfer cannot debit an account unless the user owns it and both accounts are active and use the same currency.
 - Ledger entries are append-only by database trigger. The administrator can run a balance-to-ledger reconciliation.
 - Audit events are hash chained and protected from ordinary update and delete statements by a database trigger.
+
+## Statement import and analysis
+
+The BillFlow router accepts UTF 8 CSV and TXT files up to 5 MiB. It parses the upload in memory and stores normalized rows in PostgreSQL. The `statement_imports` table stores owner, short bill code, source filename, SHA 256 digest, currency, row count, date range and a basic audit summary. The `statement_transactions` table stores each normalized row using PostgreSQL `NUMERIC(18,2)` for the amount. A user and file digest uniqueness constraint prevents importing the exact same file twice for one customer. A user and bill code uniqueness constraint prevents reference collisions within a customer account.
+
+The parser requires a transaction date, description and amount, or separate debit and credit columns. Ambiguous numeric dates, mixed currencies and more than two decimal places are rejected. Every bill lookup includes the authenticated user ID. The recurring payment detector groups outgoing rows by normalized merchant and currency, then checks the observed date interval and amount variation. Its output is an estimate from uploaded statement history, not evidence of a current merchant contract. The current course edition does not initiate subscription cancellations.
+
+The current audit response records basic parser and completeness checks and deliberately uses a review verdict when the currency is inferred. It is not a replacement for the earlier full document container, OCR and tampering analysis pipeline. PDF, XLSX, image and OCR ingestion are not enabled here.
 
 ## Authentication and session model
 

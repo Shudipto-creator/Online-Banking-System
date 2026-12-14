@@ -25,7 +25,7 @@ def postgres_schema():
 def client(postgres_schema):
     with engine.begin() as connection:
         connection.execute(text(
-            "TRUNCATE TABLE login_attempts, operation_challenges, notifications, "
+            "TRUNCATE TABLE statement_transactions, statement_imports, login_attempts, operation_challenges, notifications, "
             "ledger_entries, transfers, beneficiaries, api_sessions, accounts, "
             "system_limits, audit_log, users RESTART IDENTITY CASCADE"
         ))

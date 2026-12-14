@@ -43,6 +43,25 @@ The native Firebase email-link flow is not a six-digit numeric email OTP. The ba
 | GET | /api/notifications | List current customer's notifications |
 | POST | /api/notifications/{notification_id}/read | Mark an owned notification as read |
 
+## Uploaded statement analysis
+
+All routes below require an active customer session. Uploads accept UTF 8 CSV or TXT only, up to 5 MiB. Required columns are date, description and amount, or date, description, debit and credit. The optional currency column must be consistent throughout one file. Statement reads are scoped to the signed in user.
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | /api/billflow/import | Import and normalize a CSV or TXT statement |
+| GET | /api/billflow/bills | List the current user's uploaded statement references |
+| GET | /api/billflow/bills/{bill_code} | Read one owned statement and its analysis |
+| GET | /api/billflow/bills/{bill_code}/audit | Read the basic import audit summary |
+| GET | /api/billflow/bills/{bill_code}/report | Download an owned statement report as CSV or read JSON |
+| GET | /api/billflow/transactions | List statement transactions with optional category, limit and offset |
+| GET | /api/billflow/overview | Read aggregate income, spending, category, monthly and recurring summaries. Pass currency when the customer has statements in multiple currencies. |
+| GET | /api/billflow/summary | Read statement totals, categories and monthly summaries. Pass currency when the customer has statements in multiple currencies. |
+| POST | /api/billflow/categorize | Reapply the local keyword category rules |
+| POST | /api/billflow/anomalies | Detect exact duplicate rows, large outliers and recurring groups |
+
+The `weekly`, `monthly` and `annual` report period options filter rows relative to the latest statement date. Aggregate overview and summary requests return HTTP 409 when a customer has imported more than one currency and does not specify `currency`. This prevents adding unlike currencies together. A bill code is a short reference scoped to one customer. An identical file hash uploaded again by the same customer returns the original reference and does not insert duplicate rows. The import audit is currently a basic CSV parsing and completeness summary, not a full forensic document audit. PDF, XLSX, image and OCR inputs are not supported in this version.
+
 ## Administration
 
 | Method | Route | Purpose |

@@ -11,7 +11,7 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 - Password login with account lockout and revocable server-side sessions.
 - Customer account and balance views.
 - Internal transfers with risk checks, idempotency, atomic database updates, and ledger entries.
-- Beneficiary management, transaction history, administrative controls, audit trail, and reconciliation.
+- Beneficiary management, transaction history, CSV statement analysis, recurring payment detection, administrative controls, audit trail, and reconciliation.
 - PostgreSQL as the sole application database.
 
 ## Technology
@@ -26,7 +26,7 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 
 - `app/`: FastAPI application, domain services, repositories and database models.
 - `front-end/`: primary React banking portal, including Firebase email-link verification.
-- `web-app/`: restored original FINN progressive web app, integrated with the same cookie session and PostgreSQL banking API for accounts, activity, transfers, beneficiaries and notifications.
+- `web-app/`: restored original FINN progressive web app, integrated with the same cookie session and PostgreSQL banking API for accounts, activity, transfers, beneficiaries, notifications, uploaded statement analysis and recurring payment detection.
 - `migrations/`: Alembic database migrations.
 - `tests/`: automated backend tests.
 - `docs/`: architecture, decisions, project records and submission notes.
@@ -94,4 +94,4 @@ This repository is a course edition informed by the earlier public FINN reposito
 
 ## Status
 
-Both React interfaces use the same FastAPI and PostgreSQL banking backend for their integrated banking flows. The original PWA's AI chat, bills analysis and subscriptions components remain in the source tree, but their navigation is disabled until the corresponding services are migrated to this API. See `web-app/README.md` for the exact feature boundary. The course edition must not be described as production certified or suitable for real customer funds.
+Both React interfaces use the same FastAPI and PostgreSQL banking backend for their integrated banking flows. The original PWA design is preserved. Its Bills and Subscriptions pages now use the PostgreSQL statement analysis API. The original AI chat remains unavailable until a model provider and server side read only policy are configured. See `web-app/README.md` for the exact feature boundary and CSV import limits. The course edition must not be described as production certified or suitable for real customer funds.

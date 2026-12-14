@@ -103,7 +103,30 @@ Alice has two synthetic accounts. Bob has one synthetic account. The seed script
 3. Inspect the banking limits.
 4. Run audit-chain verification and account-to-ledger reconciliation.
 
-## 7. Viva topics to prepare
+## 7. Statement analysis and recurring charges
+
+1. Sign in as Alice and open the Bills page in the PWA.
+2. Upload a UTF 8 CSV or TXT statement smaller than 5 MiB. Use synthetic data only.
+3. Use column headings such as `date,description,amount,currency`, or `date,description,debit,credit,currency`.
+4. Show the generated `BILL-XXXX` reference, income and spending totals, category summary and weekly, monthly or annual CSV report.
+5. If multiple currencies are uploaded, request an aggregate without a currency and show the 409 response. Then choose one currency and explain why FINN never adds unlike currencies together.
+6. If a statement omits currency, show that FINN labels its configured default currency as an assumption in the audit.
+7. Upload the exact same file again and show that FINN returns the existing reference without inserting a second copy.
+8. Open Subscriptions and explain the recurring charge heuristic. It uses repeated outgoing transactions, normalized merchant descriptions, payment intervals and amount variation.
+9. Explain that the estimate is not proof of a live subscription and cannot cancel a merchant's contract.
+
+Example statement for a disposable demo file:
+
+~~~csv
+date,description,amount,currency
+2026-01-01,Salary,3000.00,CNY
+2026-01-03,Netflix subscription,-15.99,CNY
+2026-02-03,Netflix subscription,-15.99,CNY
+2026-03-03,Netflix subscription,-15.99,CNY
+2026-03-05,Groceries,-120.50,CNY
+~~~
+
+## 8. Viva topics to prepare
 
 1. Why is PostgreSQL used instead of SQLite?
 2. Why is Decimal used for money?
@@ -118,7 +141,7 @@ Alice has two synthetic accounts. Bob has one synthetic account. The seed script
 11. How does the audit hash chain work?
 12. What security and regulatory work would be required before a real bank deployment?
 
-## 8. Before submitting
+## 9. Before submitting
 
 - Run the current GitHub Actions workflow and confirm every job passes on the final commit.
 - Run the live Firebase email-link demonstration with a controlled inbox.

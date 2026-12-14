@@ -124,7 +124,31 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 | UI-04 | Firebase | Confirm a transfer using the email link | FINN completes the bound transfer once | Manual |
 | UI-05 | Firebase | Confirm a beneficiary using the email link | FINN creates the bound beneficiary | Manual |
 
-## 6. Current automated test mapping
+## 6. Statement import and recurring payment cases
+
+| ID | Area | Test scenario | Expected result | Verification |
+|---|---|---|---|---|
+| BILL-01 | Upload | Upload a valid UTF 8 CSV with date, description and amount | Rows are stored under the current user and a private bill code is returned | Automated PostgreSQL API |
+| BILL-02 | Upload | Upload a statement using debit and credit columns | Debit rows are negative and credit rows are positive | Automated PostgreSQL API |
+| BILL-03 | Duplicate | Upload the same file twice for one user | The second request returns the original bill code and inserts no extra rows | Automated PostgreSQL API |
+| BILL-04 | Ownership | Sign in as another customer and request a bill code | Not found is returned and no statement rows are disclosed | Automated PostgreSQL API |
+| BILL-05 | Date validation | Upload an ambiguous date such as 03/04/2026 | Import is rejected and requests an unambiguous ISO date | Automated PostgreSQL API |
+| BILL-06 | Money validation | Upload an amount with more than two decimal places | Import is rejected | Automated PostgreSQL API |
+| BILL-07 | Currency | Upload a file with multiple currency codes | Import is rejected instead of combining values | Manual or add test |
+| BILL-08 | File handling | Upload a PDF, XLSX or image | Unsupported media type is rejected | Automated PostgreSQL API |
+| BILL-09 | Size | Upload a file larger than 5 MiB | Request is rejected | Manual or add test |
+| BILL-10 | Recurring detection | Upload repeated outgoing charges with a consistent interval and amount | Rows are marked as possible recurring payments | Automated PostgreSQL API |
+| BILL-11 | Report | Download an owned statement report as CSV | CSV content is returned | Automated PostgreSQL API |
+| BILL-12 | Authentication | Upload a statement without a session | Unauthorized response is returned | Automated PostgreSQL API |
+
+| BILL-13 | Currency audit | Upload a statement with an explicit currency column | Audit identifies currency as supplied by the file and does not invent a confidence score | Automated PostgreSQL API |
+| BILL-14 | Currency audit | Upload a statement with no currency column | Configured default is clearly labelled as an assumption | Automated PostgreSQL API |
+| BILL-15 | Currency totals | Import statements in two currencies and request an aggregate without choosing a currency | Conflict is returned rather than combining unlike amounts | Automated PostgreSQL API |
+| BILL-16 | Reporting period | Request a weekly, monthly or annual report | Only rows inside the selected period are included | Automated PostgreSQL API |
+
+The statement import audit in this course edition is a basic parser and completeness summary. It does not claim full OCR, file container or tampering analysis. Subscription results are estimates from statement history. They do not verify an active contract and cannot cancel a merchant subscription.
+
+## 7. Current automated test mapping
 
 - Authentication and cookie session tests: tests/test_api_auth.py and tests/test_api_sessions.py.
 - Account and history tests: tests/test_api_accounts.py.
@@ -137,5 +161,6 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 - Risk policy tests: tests/test_risk.py.
 - Token helper tests: tests/test_security.py.
 - Audit digest tests: tests/test_audit.py.
+- Statement import, ownership, duplicate detection, parsing, currency audit, mixed currency handling, period filtering and report tests: tests/test_api_billflow.py.
 
 The matrix deliberately distinguishes test cases already represented in automated code from cases that still require a manual or additional automated check. Do not report all catalogue entries as automated unless their tests exist.
