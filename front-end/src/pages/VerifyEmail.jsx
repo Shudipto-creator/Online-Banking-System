@@ -4,7 +4,7 @@ import { authApi } from "../services/api";
 import { clearFirebaseSession, finishEmailLink, isEmailSignInLink, sendEmailLink } from "../firebase";
 
 export default function VerifyEmail() {
-  const [email, setEmail] = useState(sessionStorage.getItem("finn_email_for_link") || "");
+  const [email, setEmail] = useState(new URLSearchParams(window.location.search).get("email") || sessionStorage.getItem("finn_email_for_link") || "");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
