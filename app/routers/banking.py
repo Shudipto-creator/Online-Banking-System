@@ -15,8 +15,8 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Account, ApiSession, Beneficiary, LedgerEntry, Notification, OperationChallenge, Transfer, User, utcnow
 from app.schemas import (
-    BeneficiaryConfirmRequest, BeneficiaryPrepareRequest, TransferConfirmRequest,
-    TransferPrepareRequest,
+    BeneficiaryConfirmRequest, BeneficiaryPrepareRequest, BeneficiaryUpdateRequest,
+    TransferConfirmRequest, TransferPrepareRequest,
 )
 from app.security import hash_token, verify_firebase_id_token
 from app.services.audit import append_audit
@@ -338,7 +338,7 @@ def confirm_transfer(
         return {"reference": transfer.reference, "status": "completed", "amount": transfer.amount,
                 "currency": transfer.currency}
     settings = get_settings()
-    if transfer.amount >= settings.transfer_email_verification_threshold:
+    if transfer.amount >= read_limit(db, "email_verification_threshold"):
         if not payload.challenge_id or not payload.challenge_token or not payload.firebase_id_token:
             raise HTTPException(status_code=403, detail="Fresh email-link verification is required")
         _verify_challenge(db, user, challenge_id=payload.challenge_id, raw_token=payload.challenge_token,
