@@ -11,10 +11,14 @@ class Base(DeclarativeBase):
 
 
 settings = get_settings()
+connect_args = {"sslmode": "require"} if settings.app_env.lower() == "production" else {}
 engine = create_engine(
     settings.database_url,
+    connect_args=connect_args,
     pool_pre_ping=True,
     pool_recycle=1800,
+    pool_size=5,
+    max_overflow=10,
     future=True,
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, class_=Session)
