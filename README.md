@@ -40,6 +40,7 @@ FINN is an educational online banking system adapted from the earlier FINN repos
 - docs/UML_DIAGRAM_GUIDE.md: UML and activity diagram specifications.
 - docs/PROJECT_MANAGEMENT.md: work breakdown, schedule, milestones and risks.
 - docs/TEST_PLAN.md: test strategy and acceptance matrix.
+- docs/TEST_RESULTS.md: automated result tied to a specific commit SHA.
 - docs/API_REFERENCE.md: implemented REST API routes.
 - docs/FINAL_REPORT.md: complete software engineering project report.
 - docs/PRESENTATION_OUTLINE.md: 14-slide final presentation plan.
