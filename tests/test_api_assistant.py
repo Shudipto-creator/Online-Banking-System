@@ -106,7 +106,8 @@ def test_assistant_reads_only_the_signed_in_customers_financial_context(monkeypa
     assert context["accounts"][0]["balance"] == "15000.00"
     serialized_context = json.dumps(context)
     assert "622200000000000002" not in serialized_context
-    assert "5000.00" not in serialized_context
+    assert all(account["balance"] != "5000.00" for account in context["accounts"])
+    assert all(entry["amount"] != "5000.00" for entry in context["recent_posted_ledger_entries"])
 
     conversation = client.get(f"/api/assistant/conversations/{result['conversation_id']}")
     assert conversation.status_code == 200
