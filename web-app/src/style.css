@@ -418,3 +418,6 @@ html[data-theme='light'] .activity-tools>label{color:#747a73}
 html[data-theme='light'] .activity-tools select{border-color:#daddd7;background:#f8f8f5;color:#30332f}
 html[data-theme='light'] .activity-download{border-color:#bf6b4b;background:#bf6b4b}
 @media(max-width:430px){.activity-tools{gap:7px;padding:10px}.activity-download{padding:0 9px;font-size:9px}}
+
+.recipient-modal-hint{margin:2px 0 4px;color:#999a93;font-size:10px;line-height:1.55}
+html[data-theme='light'] .recipient-modal-hint{color:#747a73}
