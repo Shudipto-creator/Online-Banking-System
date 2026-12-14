@@ -1,6 +1,5 @@
 """PostgreSQL integration tests for the local read only finance assistant."""
 
-from decimal import Decimal
 import json
 
 import app.routers.assistant as assistant_router
@@ -99,7 +98,7 @@ def test_assistant_reads_only_the_signed_in_customers_financial_context(monkeypa
     assert messages[0]["role"] == "system"
     assert "read only" in messages[0]["content"].lower()
     assert "cannot transfer money" in messages[0]["content"].lower()
-    assert "Treat customer supplied" in messages[0]["content"]
+    assert "untrusted customer supplied" in messages[0]["content"]
     context_text = messages[1]["content"].split("\n", 1)[1]
     context = json.loads(context_text)
     assert len(context["accounts"]) == 1
