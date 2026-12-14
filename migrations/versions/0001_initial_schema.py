@@ -17,6 +17,8 @@ def upgrade() -> None:
     # revisions can add columns without mutating this initial migration.
     tables = [table for table in Base.metadata.sorted_tables if table.name != "operation_challenges"]
     Base.metadata.create_all(bind=bind, tables=tables)
+    # This field belongs to revision 0003, even though the current ORM model knows about it.
+    op.drop_column("transfers", "requires_verification")
     op.create_table(
         "operation_challenges",
         sa.Column("id", sa.String(length=36), nullable=False),
