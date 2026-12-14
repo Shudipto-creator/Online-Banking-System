@@ -130,8 +130,8 @@ def me(user: User = Depends(get_current_user)):
     return user
 
 @router.post("/change-password", status_code=204)
-def change_password(payload: ChangePasswordRequest, user: User = Depends(get_current_user),
-                    db: Session = Depends(get_db)):
+def change_password(payload: ChangePasswordRequest, response: Response,
+                    user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     if payload.current_password == payload.new_password:
@@ -144,6 +144,7 @@ def change_password(payload: ChangePasswordRequest, user: User = Depends(get_cur
         session.revoked_at = now
     append_audit(db, actor_id=user.id, event_type="auth.password_changed", entity_type="user", entity_id=user.id)
     db.commit()
+    response.delete_cookie(key="finn_session", path="/", httponly=True, samesite="lax")
     return None
 
 
