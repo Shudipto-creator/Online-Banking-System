@@ -16,6 +16,13 @@ function ensureAuthorized(response) {
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 
+// FINN uses an HttpOnly cookie. Never copy that session secret into JavaScript
+// or localStorage. The sentinel exists only for older components that expect
+// a token value; it is deliberately not sent as a Bearer credential.
+function authHeaders(token) {
+  return token && token !== 'cookie-session' ? { Authorization: `Bearer ${token}` } : {}
+}
+
 /**
  * A failed request can report itself in three shapes: FastAPI's `detail`
  * (a string, or an array of validation errors), this backend's
@@ -44,9 +51,9 @@ function apiErrorMessage(data, fallback) {
  * browser's raw "Failed to fetch" tells nobody what to do about it. Surface a
  * message that names the actual cause.
  */
-async function safeFetch(url, options) {
+async function safeFetch(url, options = {}) {
   try {
-    return await fetch(url, options)
+    return await fetch(url, { ...options, credentials: options.credentials || 'include' })
   } catch {
     throw new Error(
       'Cannot reach the FINN server. Make sure the backend is running (python start_all.py), then try again.',
@@ -59,7 +66,7 @@ async function request(path, body, token) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders(token),
     },
     body: JSON.stringify(body),
   })
@@ -75,7 +82,7 @@ async function request(path, body, token) {
 
 export const login = (email, password) => request('/api/auth/login', { email, password })
 // The existing backend stores the display name in its legacy company_name field.
-export const register = ({ name, ...userData }) => request('/api/auth/register', { ...userData, company_name: name })
+export const register = ({ name, full_name, ...userData }) => request('/api/auth/register', { ...userData, full_name: full_name || name })
 export const requestPasswordRecovery = (email) =>
   request('/api/auth/password-recovery/request', { email })
 export const completePasswordRecovery = ({ email, challenge_id, code, new_password }) =>
@@ -84,7 +91,7 @@ export const chatWithCfoAi = (message, token, options = {}) => request('/api/ban
 export async function getCfoConversation(token, conversationId) {
   const query = conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : ''
   const response = await safeFetch(`${API_BASE_URL}/api/banking/agent/chat/history${query}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -101,7 +108,7 @@ async function billflowRequest(path, token, options = {}) {
     ...options,
     headers: {
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders(token),
       ...options.headers,
     },
   })
@@ -176,7 +183,7 @@ export async function downloadBillReport(token, billCode, period, format) {
 
 export async function getBankSubscriptions(token) {
   const response = await safeFetch(`${API_BASE_URL}/api/banking/subscriptions`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: authHeaders(token),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -193,7 +200,7 @@ export async function cancelBankSubscription(subscriptionId, token, reason = '')
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...authHeaders(token),
       },
       body: JSON.stringify(reason ? { reason } : {}),
     },
@@ -211,7 +218,7 @@ async function contactsRequest(path, token, options = {}) {
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders(token),
       ...options.headers,
     },
   })
@@ -249,14 +256,104 @@ export const previewContactByUserId = (userId, token) =>
 export const removeContact = (customerId, token) =>
   contactsRequest(`/${encodeURIComponent(customerId)}`, token, { method: 'DELETE' })
 
-export async function getDemoBankData(token, count = 10) {
-  const response = await safeFetch(`${API_BASE_URL}/api/banking/demo-data?count=${encodeURIComponent(count)}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+
+async function bankingRequest(path, options = {}, token = null) {
+  const response = await safeFetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      ...authHeaders(token),
+      ...options.headers,
+    },
+    body: options.body && typeof options.body !== 'string' && !(options.body instanceof FormData)
+      ? JSON.stringify(options.body) : options.body,
   })
+  if (response.status === 204) return null
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
     if (token) ensureAuthorized(response)
-    throw new Error(apiErrorMessage(data, 'Could not load the demo bank data.'))
+    throw new Error(apiErrorMessage(data, 'The FINN banking service rejected the request.'))
   }
   return data
+}
+
+export const getCurrentUser = () => bankingRequest('/api/auth/me')
+export const logout = () => bankingRequest('/api/auth/logout', { method: 'POST' })
+export const getAccounts = (token) => bankingRequest('/api/accounts', {}, token)
+export const getAccountTransactions = (accountId, token, page = 1, pageSize = 50) =>
+  bankingRequest(`/api/accounts/${encodeURIComponent(accountId)}/transactions?page=${page}&page_size=${pageSize}`, {}, token)
+export const prepareTransfer = (payload, token) =>
+  bankingRequest('/api/transfers/prepare', { method: 'POST', body: payload }, token)
+export const confirmTransfer = (transferId, payload = {}, token) =>
+  bankingRequest(`/api/transfers/${encodeURIComponent(transferId)}/confirm`, { method: 'POST', body: payload }, token)
+export const getBeneficiaries = (token) => bankingRequest('/api/beneficiaries', {}, token)
+export const prepareBeneficiary = (payload, token) =>
+  bankingRequest('/api/beneficiaries/prepare', { method: 'POST', body: payload }, token)
+export const deleteBeneficiary = (beneficiaryId, token) =>
+  bankingRequest(`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}`, { method: 'DELETE' }, token)
+export const updateBeneficiary = (beneficiaryId, payload, token) =>
+  bankingRequest(`/api/beneficiaries/${encodeURIComponent(beneficiaryId)}`, { method: 'PUT', body: payload }, token)
+export const updateProfile = (payload, token) =>
+  bankingRequest('/api/auth/me', { method: 'PUT', body: payload }, token)
+export const changePassword = (payload, token) =>
+  bankingRequest('/api/auth/change-password', { method: 'POST', body: payload }, token)
+export const getNotifications = (token) => bankingRequest('/api/notifications', {}, token)
+export const markNotificationRead = (notificationId, token) =>
+  bankingRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'POST', body: {} }, token)
+
+export async function downloadAccountStatement(accountId, token) {
+  const response = await safeFetch(`${API_BASE_URL}/api/accounts/${encodeURIComponent(accountId)}/statement.csv`, {
+    headers: authHeaders(token),
+  })
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    if (token) ensureAuthorized(response)
+    throw new Error(apiErrorMessage(data, 'Could not download the account statement.'))
+  }
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'finn-account-statement.csv'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+export async function getDemoBankData(token, count = 10) {
+  // Preserve the original PWA view model while sourcing all account and
+  // transaction values from the current PostgreSQL banking API.
+  const accountResult = await getAccounts(token)
+  const accounts = (accountResult.items || []).map((account) => ({
+    id: account.id,
+    accountNumber: account.account_number,
+    accountType: account.account_type,
+    balance: account.balance,
+    availableBalance: account.balance,
+    currency: account.currency,
+    status: account.status,
+    dailyLimit: account.daily_limit,
+  }))
+  const histories = await Promise.all(accounts.map((account) =>
+    getAccountTransactions(account.id, token, 1, Math.min(Math.max(count, 1), 100))
+  ))
+  const transactions = histories.flatMap((history) => history.items || [])
+    .map((transaction) => ({
+      id: transaction.id,
+      amount: transaction.direction === 'debit'
+        ? -Math.abs(Number(transaction.amount))
+        : Math.abs(Number(transaction.amount)),
+      currency: transaction.currency,
+      description: transaction.description,
+      date: transaction.created_at,
+      reference: transaction.reference,
+      accountId: transaction.account_id,
+    }))
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  return {
+    accounts: { items: accounts },
+    transactions: { items: transactions },
+    cards: { items: [] },
+  }
 }
