@@ -94,4 +94,4 @@ This repository is a course edition informed by the earlier public FINN reposito
 
 ## Status
 
-Both React interfaces use the same FastAPI and PostgreSQL banking backend for their integrated banking flows. The original PWA's AI chat, bills analysis and subscriptions screens remain legacy features and have not been migrated to this API. See `web-app/README.md` for the exact feature boundary. The course edition must not be described as production certified or suitable for real customer funds.
+Both React interfaces use the same FastAPI and PostgreSQL banking backend for their integrated banking flows. The original PWA's AI chat, bills analysis and subscriptions components remain in the source tree, but their navigation is disabled until the corresponding services are migrated to this API. See `web-app/README.md` for the exact feature boundary. The course edition must not be described as production certified or suitable for real customer funds.
