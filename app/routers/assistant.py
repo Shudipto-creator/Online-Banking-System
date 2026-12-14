@@ -1,9 +1,9 @@
 """Read only personal finance assistant endpoints."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -50,8 +50,10 @@ def get_conversation(
             AssistantMessage.conversation_id == conversation.id,
             AssistantMessage.user_id == user.id,
         )
-        .order_by(AssistantMessage.sequence.asc())
+        .order_by(AssistantMessage.sequence.desc())
+        .limit(50)
     ).all()
+    messages.reverse()
     return {
         "conversation_id": conversation.id,
         "title": conversation.title,
@@ -71,6 +73,21 @@ def chat(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    recent_requests = db.scalar(
+        select(func.count())
+        .select_from(AssistantMessage)
+        .where(
+            AssistantMessage.user_id == user.id,
+            AssistantMessage.role == "user",
+            AssistantMessage.created_at >= datetime.now(timezone.utc) - timedelta(minutes=1),
+        )
+    ) or 0
+    if recent_requests >= 15:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="FINN AI is receiving requests too quickly. Wait one minute and try again.",
+        )
+
     if payload.conversation_id:
         conversation = db.scalar(
             select(AssistantConversation)
