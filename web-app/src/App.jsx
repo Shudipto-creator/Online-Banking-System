@@ -23,7 +23,7 @@ export default function App() {
   const { isAuthenticated, user, signOut, loading: authLoading } = useAuth()
   const [active, setActive] = useState(() => {
     const saved = sessionStorage.getItem('finn-active-screen')
-    return ['home', 'contacts', 'cfo-ai', 'activity', 'transfer', 'me', 'parameters', 'bills-analysis', 'subscriptions'].includes(saved) ? saved : 'home'
+    return ['home', 'contacts', 'activity', 'transfer', 'me', 'parameters'].includes(saved) ? saved : 'home'
   })
   const [billflowReturnScreen, setBillflowReturnScreen] = useState('me')
   const [notice, setNotice] = useState('')
@@ -55,6 +55,15 @@ export default function App() {
     setNotificationsOpen(true)
   }
   function navigate(id) {
+    const unavailableModules = {
+      'cfo-ai': 'The original FINN AI assistant is retained in the interface but is not connected to this PostgreSQL course backend yet.',
+      'bills-analysis': 'Bills analysis is retained from the original FINN interface but is not connected to this PostgreSQL course backend yet.',
+      'subscriptions': 'Subscription management is retained from the original FINN interface but is not connected to this PostgreSQL course backend yet.',
+    }
+    if (unavailableModules[id]) {
+      notify(unavailableModules[id])
+      return
+    }
     if (id === 'bills-analysis' || id === 'subscriptions') setBillflowReturnScreen(active)
     setActive(id)
     refreshDemoBankData()
