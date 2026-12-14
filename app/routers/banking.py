@@ -1,0 +1,354 @@
+"""Customer banking API: accounts, transaction history, beneficiaries and transfers."""
+
+import csv
+import io
+import secrets
+import hashlib
+from datetime import datetime, time, timezone
+from decimal import Decimal
+from uuid import uuid4
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+from app.config import get_settings
+from app.database import get_db
+from app.dependencies import get_current_user
+from app.models import Account, ApiSession, Beneficiary, LedgerEntry, Notification, OperationChallenge, Transfer, User, utcnow
+from app.schemas import (
+    BeneficiaryConfirmRequest, BeneficiaryPrepareRequest, TransferConfirmRequest,
+    TransferPrepareRequest,
+)
+from app.security import hash_token, verify_firebase_id_token
+from app.services.audit import append_audit
+from app.services.risk import RiskTierPolicy
+from app.services.transfers import execute_transfer
+
+router = APIRouter(prefix="/api", tags=["banking"])
+
+
+def _owned_account(db: Session, user: User, account_id: str) -> Account:
+    account = db.scalar(select(Account).where(Account.id == account_id, Account.owner_id == user.id))
+    if not account:
+        raise HTTPException(status_code=404, detail="Account was not found")
+    return account
+
+
+def _new_challenge(db: Session, user: User, purpose: str, target_id: str) -> tuple[str, str]:
+    raw_token = secrets.token_urlsafe(32)
+    challenge = OperationChallenge(
+        user_id=user.id, purpose=purpose, target_id=target_id,
+        challenge_hash=hash_token(raw_token),
+        expires_at=utcnow() + __import__("datetime").timedelta(seconds=get_settings().otp_ttl_seconds),
+    )
+    db.add(challenge)
+    db.flush()
+    return challenge.id, raw_token
+
+
+def _verify_challenge(db: Session, user: User, *, challenge_id: str, raw_token: str,
+                      purpose: str, target_id: str, firebase_id_token: str) -> OperationChallenge:
+    claims = verify_firebase_id_token(firebase_id_token)
+    if str(claims.get("email", "")).strip().lower() != user.email.lower():
+        raise HTTPException(status_code=403, detail="Email verification does not match the signed-in FINN account")
+    if user.firebase_uid and str(claims.get("uid")) != user.firebase_uid:
+        raise HTTPException(status_code=403, detail="Firebase identity does not match this FINN account")
+    challenge = db.scalar(select(OperationChallenge).where(
+        OperationChallenge.id == challenge_id,
+        OperationChallenge.user_id == user.id,
+    ).with_for_update())
+    if not challenge or challenge.purpose != purpose or challenge.target_id != target_id:
+        raise HTTPException(status_code=400, detail="Verification challenge is invalid")
+    if challenge.consumed_at:
+        raise HTTPException(status_code=409, detail="Verification challenge has already been used")
+    expires = challenge.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if expires <= utcnow():
+        raise HTTPException(status_code=410, detail="Verification challenge has expired")
+    if challenge.attempts >= get_settings().otp_max_attempts:
+        raise HTTPException(status_code=429, detail="Verification challenge has too many attempts")
+    if not secrets.compare_digest(challenge.challenge_hash, hash_token(raw_token)):
+        challenge.attempts += 1
+        db.commit()
+        raise HTTPException(status_code=400, detail="Verification challenge is invalid")
+    challenge.consumed_at = utcnow()
+    return challenge
+
+
+@router.get("/accounts")
+def list_accounts(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    accounts = db.scalars(select(Account).where(Account.owner_id == user.id).order_by(Account.created_at.desc())).all()
+    return {"items": [
+        {"id": a.id, "account_number": f"••••{a.account_number[-4:]}", "account_type": a.account_type,
+         "currency": a.currency, "balance": a.balance, "status": a.status, "daily_limit": a.daily_limit}
+        for a in accounts
+    ]}
+
+
+@router.get("/accounts/{account_id}")
+def account_detail(account_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    account = _owned_account(db, user, account_id)
+    return {"id": account.id, "account_number": f"••••{account.account_number[-4:]}",
+            "account_type": account.account_type, "currency": account.currency,
+            "balance": account.balance, "status": account.status, "daily_limit": account.daily_limit}
+
+
+@router.get("/accounts/{account_id}/transactions")
+def transaction_history(
+    account_id: str,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    minimum_amount: Decimal | None = Query(default=None, ge=0),
+    maximum_amount: Decimal | None = Query(default=None, ge=0),
+    search: str | None = Query(default=None, max_length=100),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _owned_account(db, user, account_id)
+    stmt = select(LedgerEntry, Transfer).join(Transfer, Transfer.id == LedgerEntry.transfer_id).where(
+        LedgerEntry.account_id == account_id, Transfer.status == "completed"
+    )
+    if start_date:
+        stmt = stmt.where(Transfer.created_at >= start_date)
+    if end_date:
+        stmt = stmt.where(Transfer.created_at <= end_date)
+    if minimum_amount is not None:
+        stmt = stmt.where(func.abs(LedgerEntry.amount) >= minimum_amount)
+    if maximum_amount is not None:
+        stmt = stmt.where(func.abs(LedgerEntry.amount) <= maximum_amount)
+    if search:
+        pattern = f"%{search.strip()}%"
+        stmt = stmt.where(or_(Transfer.description.ilike(pattern), Transfer.reference.ilike(pattern)))
+    count = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = db.execute(stmt.order_by(Transfer.created_at.desc()).offset((page - 1) * page_size).limit(page_size)).all()
+    return {"items": [
+        {"id": entry.id, "reference": transfer.reference, "amount": entry.amount,
+         "direction": "credit" if entry.amount > 0 else "debit",
+         "description": transfer.description, "created_at": transfer.created_at,
+         "currency": transfer.currency}
+        for entry, transfer in rows
+    ], "page": page, "page_size": page_size, "total": count, "pages": (count + page_size - 1) // page_size}
+
+
+@router.get("/accounts/{account_id}/statement.csv")
+def account_statement(account_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    account = _owned_account(db, user, account_id)
+    rows = db.execute(
+        select(LedgerEntry, Transfer).join(Transfer, Transfer.id == LedgerEntry.transfer_id)
+        .where(LedgerEntry.account_id == account_id, Transfer.status == "completed")
+        .order_by(Transfer.created_at.asc())
+    ).all()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["date_utc", "reference", "description", "direction", "amount", "currency", "balance_after"])
+    for entry, transfer in rows:
+        writer.writerow([transfer.created_at.isoformat(), transfer.reference, transfer.description,
+                         "CREDIT" if entry.amount > 0 else "DEBIT", str(abs(entry.amount)),
+                         transfer.currency, str(entry.balance_after)])
+    output.seek(0)
+    filename = f"finn-statement-{account.account_number[-4:]}.csv"
+    return StreamingResponse(iter([output.getvalue()]), media_type="text/csv",
+                             headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@router.get("/beneficiaries")
+def list_beneficiaries(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.execute(
+        select(Beneficiary, Account).join(Account, Account.id == Beneficiary.destination_account_id)
+        .where(Beneficiary.owner_id == user.id).order_by(Beneficiary.created_at.desc())
+    ).all()
+    return {"items": [
+        {"id": b.id, "nickname": b.nickname, "account_number": f"••••{a.account_number[-4:]}",
+         "created_at": b.created_at}
+        for b, a in rows
+    ]}
+
+
+@router.post("/beneficiaries/prepare")
+def prepare_beneficiary(
+    payload: BeneficiaryPrepareRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    destination = db.scalar(select(Account).where(Account.account_number == payload.destination_account_number))
+    if not destination or destination.status != "active":
+        raise HTTPException(status_code=404, detail="Active destination account was not found")
+    if destination.owner_id == user.id:
+        raise HTTPException(status_code=422, detail="You cannot add your own account as a beneficiary")
+    if db.scalar(select(Beneficiary).where(
+        Beneficiary.owner_id == user.id, Beneficiary.destination_account_id == destination.id
+    )):
+        raise HTTPException(status_code=409, detail="This beneficiary already exists")
+    challenge_id, challenge_token = _new_challenge(db, user, "beneficiary_add", destination.id)
+    db.commit()
+    return {"challenge_id": challenge_id, "challenge_token": challenge_token,
+            "purpose": "beneficiary_add", "expires_in": get_settings().otp_ttl_seconds,
+            "message": "Complete Firebase email-link verification to add this beneficiary."}
+
+
+@router.post("/beneficiaries/confirm", status_code=201)
+def confirm_beneficiary(
+    payload: BeneficiaryConfirmRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    destination = db.scalar(select(Account).where(Account.account_number == payload.destination_account_number))
+    if not destination:
+        raise HTTPException(status_code=404, detail="Destination account was not found")
+    _verify_challenge(db, user, challenge_id=payload.challenge_id, raw_token=payload.challenge_token,
+                      purpose="beneficiary_add", target_id=destination.id,
+                      firebase_id_token=payload.firebase_id_token)
+    beneficiary = Beneficiary(owner_id=user.id, destination_account_id=destination.id,
+                              nickname=payload.nickname.strip())
+    db.add(beneficiary)
+    append_audit(db, actor_id=user.id, event_type="beneficiary.added", entity_type="beneficiary",
+                 entity_id=beneficiary.id, details={"destination_account_id": destination.id})
+    db.commit()
+    db.refresh(beneficiary)
+    return {"id": beneficiary.id, "nickname": beneficiary.nickname, "status": "verified"}
+
+
+@router.delete("/beneficiaries/{beneficiary_id}", status_code=204)
+def delete_beneficiary(
+    beneficiary_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    beneficiary = db.scalar(select(Beneficiary).where(
+        Beneficiary.id == beneficiary_id, Beneficiary.owner_id == user.id
+    ).with_for_update())
+    if not beneficiary:
+        raise HTTPException(status_code=404, detail="Beneficiary was not found")
+    db.delete(beneficiary)
+    append_audit(db, actor_id=user.id, event_type="beneficiary.deleted", entity_type="beneficiary",
+                 entity_id=beneficiary_id)
+    db.commit()
+    return None
+
+
+@router.post("/transfers/prepare")
+def prepare_transfer(
+    payload: TransferPrepareRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    existing = db.scalar(select(Transfer).where(Transfer.idempotency_key == payload.idempotency_key))
+    if existing:
+        if existing.created_by != user.id:
+            raise HTTPException(status_code=409, detail="Idempotency key is already assigned to another request")
+        if existing.status == "completed":
+            return {"transfer_id": existing.id, "reference": existing.reference,
+                    "status": existing.status, "verification_required": False}
+        existing_challenge = db.scalar(select(OperationChallenge).where(
+            OperationChallenge.user_id == user.id, OperationChallenge.purpose == "transfer",
+            OperationChallenge.target_id == existing.id, OperationChallenge.consumed_at.is_(None),
+            OperationChallenge.expires_at > utcnow()
+        ))
+        if existing_challenge:
+            raise HTTPException(status_code=409, detail="A transfer verification challenge is already pending")
+        challenge_id, challenge_token = _new_challenge(db, user, "transfer", existing.id)
+        db.commit()
+        return {"transfer_id": existing.id, "reference": existing.reference, "status": existing.status,
+                "verification_required": True, "challenge_id": challenge_id, "challenge_token": challenge_token,
+                "expires_in": get_settings().otp_ttl_seconds}
+
+    source = _owned_account(db, user, payload.source_account_id)
+    destination = db.scalar(select(Account).where(Account.account_number == payload.destination_account_number))
+    if not destination or destination.status != "active":
+        raise HTTPException(status_code=404, detail="Active destination account was not found")
+    if source.id == destination.id:
+        raise HTTPException(status_code=422, detail="Source and destination accounts must be different")
+    if source.status != "active":
+        raise HTTPException(status_code=409, detail="Source account is not active")
+    if source.currency != destination.currency:
+        raise HTTPException(status_code=409, detail="Currency conversion is not supported for internal transfers")
+    if payload.amount > get_settings().transfer_per_transaction_limit:
+        raise HTTPException(status_code=422, detail="Transfer exceeds the per-transaction limit")
+    if source.balance < payload.amount:
+        raise HTTPException(status_code=409, detail="Insufficient available balance")
+
+    now = utcnow()
+    day_start = datetime.combine(now.date(), time.min, tzinfo=timezone.utc)
+    sent_today = db.scalar(select(func.coalesce(func.sum(Transfer.amount), 0)).where(
+        Transfer.source_account_id == source.id, Transfer.status == "completed",
+        Transfer.created_at >= day_start
+    )) or Decimal("0.00")
+    risk_required = RiskTierPolicy().requires_email_verification(payload.amount, sent_today + payload.amount)
+    transfer = Transfer(
+        reference=f"FNN{uuid4().hex[:12].upper()}", created_by=user.id,
+        source_account_id=source.id, destination_account_id=destination.id,
+        amount=payload.amount, currency=source.currency, description=payload.description.strip(),
+        idempotency_key=payload.idempotency_key, status="pending",
+    )
+    db.add(transfer)
+    db.flush()
+    challenge_id = challenge_token = None
+    if risk_required:
+        challenge_id, challenge_token = _new_challenge(db, user, "transfer", transfer.id)
+    append_audit(db, actor_id=user.id, event_type="transfer.prepared", entity_type="transfer",
+                 entity_id=transfer.id, details={"reference": transfer.reference, "amount": str(transfer.amount),
+                 "verification_required": risk_required})
+    db.commit()
+    return {"transfer_id": transfer.id, "reference": transfer.reference, "status": transfer.status,
+            "verification_required": risk_required, "challenge_id": challenge_id,
+            "challenge_token": challenge_token, "expires_in": get_settings().otp_ttl_seconds if risk_required else None}
+
+
+@router.post("/transfers/{transfer_id}/confirm")
+def confirm_transfer(
+    transfer_id: str,
+    payload: TransferConfirmRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    transfer = db.scalar(select(Transfer).where(Transfer.id == transfer_id, Transfer.created_by == user.id))
+    if not transfer:
+        raise HTTPException(status_code=404, detail="Transfer was not found")
+    if transfer.status == "completed":
+        return {"reference": transfer.reference, "status": "completed", "amount": transfer.amount,
+                "currency": transfer.currency}
+    settings = get_settings()
+    if transfer.amount >= settings.transfer_email_verification_threshold:
+        if not payload.challenge_id or not payload.challenge_token or not payload.firebase_id_token:
+            raise HTTPException(status_code=403, detail="Fresh email-link verification is required")
+        _verify_challenge(db, user, challenge_id=payload.challenge_id, raw_token=payload.challenge_token,
+                          purpose="transfer", target_id=transfer.id,
+                          firebase_id_token=payload.firebase_id_token)
+    completed = execute_transfer(db, transfer=transfer, actor=user)
+    return {"reference": completed.reference, "status": completed.status,
+            "amount": completed.amount, "currency": completed.currency}
+
+
+@router.get("/transfers/{transfer_id}")
+def transfer_detail(
+    transfer_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    transfer = db.scalar(select(Transfer).where(
+        Transfer.id == transfer_id, Transfer.created_by == user.id
+    ))
+    if not transfer:
+        raise HTTPException(status_code=404, detail="Transfer was not found")
+    return {"id": transfer.id, "reference": transfer.reference, "amount": transfer.amount,
+            "currency": transfer.currency, "description": transfer.description,
+            "status": transfer.status, "created_at": transfer.created_at}
+
+
+@router.get("/notifications")
+def list_notifications(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    items = db.scalars(select(Notification).where(Notification.user_id == user.id)
+                       .order_by(Notification.created_at.desc()).limit(50)).all()
+    return {"items": [{"id": n.id, "title": n.title, "message": n.message,
+                       "read_at": n.read_at, "created_at": n.created_at} for n in items]}
+
+
+@router.post("/notifications/{notification_id}/read")
+def mark_notification_read(notification_id: str, user: User = Depends(get_current_user),
+                            db: Session = Depends(get_db)):
+    item = db.scalar(select(Notification).where(Notification.id == notification_id,
+                                                 Notification.user_id == user.id))
+    if not item:
+        raise HTTPException(status_code=404, detail="Notification was not found")
+    item.read_at = utcnow()
+    db.commit()
+    return {"id": item.id, "read": True}
