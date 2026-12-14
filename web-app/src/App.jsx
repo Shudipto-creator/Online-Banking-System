@@ -58,7 +58,6 @@ export default function App() {
     if (id === 'bills-analysis' || id === 'subscriptions') setBillflowReturnScreen(active)
     setActive(id)
     refreshDemoBankData()
-    if (id === 'activity') notify('Activity history is ready to connect.')
   }
   function returnFromBillflow() {
     navigate(billflowReturnScreen)
