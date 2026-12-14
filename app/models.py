@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
 from sqlalchemy import (
-    Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, JSON, Numeric,
+    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, JSON, Numeric,
     String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -164,4 +164,51 @@ class LoginAttempt(Base):
     __tablename__ = "login_attempts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     identity_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+
+class StatementImport(Base):
+    """An uploaded customer statement. File content is not retained on disk."""
+
+    __tablename__ = "statement_imports"
+    __table_args__ = (
+        UniqueConstraint("user_id", "bill_code", name="uq_statement_import_user_code"),
+        UniqueConstraint("user_id", "file_hash", name="uq_statement_import_user_hash"),
+        CheckConstraint("row_count > 0", name="ck_statement_import_positive_rows"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    bill_code: Mapped[str] = mapped_column(String(24), nullable=False)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    date_range_start: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    date_range_end: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    audit_metadata: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class StatementTransaction(Base):
+    """Normalised rows from a customer uploaded statement."""
+
+    __tablename__ = "statement_transactions"
+    __table_args__ = (
+        UniqueConstraint("import_id", "source_row", name="uq_statement_transaction_import_row"),
+        CheckConstraint("amount <> 0", name="ck_statement_transaction_nonzero_amount"),
+        Index("ix_statement_transaction_user_date", "user_id", "transaction_date"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    import_id: Mapped[str] = mapped_column(ForeignKey("statement_imports.id", ondelete="CASCADE"), index=True, nullable=False)
+    source_row: Mapped[int] = mapped_column(Integer, nullable=False)
+    transaction_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    category: Mapped[str] = mapped_column(String(50), default="Other", nullable=False)
+    is_recurring: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
