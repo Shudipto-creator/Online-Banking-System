@@ -14,7 +14,7 @@ function ensureAuthorized(response) {
   throw new Error('Your session has expired — please sign in again.')
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\\/$/, '').replace(/\\/api$/, '')
 
 // FINN uses an HttpOnly cookie. Never copy that session secret into JavaScript
 // or localStorage. The sentinel exists only for older components that expect
@@ -81,7 +81,7 @@ async function request(path, body, token) {
 }
 
 export const login = (email, password) => request('/api/auth/login', { email, password })
-// The existing backend stores the display name in its legacy company_name field.
+// Adapt the original PWA name field to the current FINN user schema.
 export const register = ({ name, full_name, ...userData }) => request('/api/auth/register', { ...userData, full_name: full_name || name })
 export const requestPasswordRecovery = (email) =>
   request('/api/auth/password-recovery/request', { email })
