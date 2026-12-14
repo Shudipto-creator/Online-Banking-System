@@ -4,7 +4,7 @@ import time
 
 def _login_customer(client):
     response = client.post("/api/auth/login", json={
-        "email": "alice@example.test", "password": "Alice-FINN-Password-2026",
+        "email": "alice@example.com", "password": "Alice-FINN-Password-2026",
     })
     assert response.status_code == 200
     return client.get("/api/accounts").json()["items"][0]["id"]
@@ -55,7 +55,7 @@ def test_high_value_transfer_requires_one_time_firebase_challenge(client, monkey
 
     from app.routers import verification
     monkeypatch.setattr(verification, "verify_firebase_id_token", lambda token: {
-        "email": "alice@example.test", "uid": "alice-firebase-uid",
+        "email": "alice@example.com", "uid": "alice-firebase-uid",
         "email_verified": True, "auth_time": int(time.time()),
     })
     result = client.post("/api/verification/complete", json={
