@@ -145,3 +145,38 @@ def test_debit_and_credit_columns_are_normalized(client):
     amounts = {row["description"]: row["amount"] for row in rows}
     assert amounts["Groceries"] == -50.0
     assert amounts["Salary"] == 1000.0
+
+
+def test_default_currency_is_disclosed_as_an_assumption(client):
+    login_alice(client)
+    uploaded = upload_csv(
+        client,
+        "no-currency.csv",
+        "date,description,amount\\n2026-01-01,Groceries,-25.00\\n",
+    )
+    assert uploaded.status_code == 200
+    result = uploaded.json()
+    assert result["currency"] == "CNY"
+    assert result["currency_inferred"] is True
+    assert "confidence" not in result
+    assert result["audit"]["currency"]["inferred"] is True
+    checks = {item["name"]: item for item in result["audit"]["integrity"]["checks"]}
+    assert checks["currency_consistency"]["status"] == "warn"
+    assert result["audit"]["integrity"]["verdict"] == "review"
+
+
+def test_explicit_currency_is_not_marked_as_inferred(client):
+    login_alice(client)
+    uploaded = upload_csv(
+        client,
+        "explicit-currency.csv",
+        "date,description,amount,currency\\n2026-01-01,Salary,1200.00,USD\\n",
+    )
+    assert uploaded.status_code == 200
+    result = uploaded.json()
+    assert result["currency"] == "USD"
+    assert result["currency_inferred"] is False
+    assert "confidence" not in result
+    assert result["audit"]["currency"]["inferred"] is False
+    checks = {item["name"]: item for item in result["audit"]["integrity"]["checks"]}
+    assert checks["currency_consistency"]["status"] == "pass"
