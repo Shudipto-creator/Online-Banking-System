@@ -203,16 +203,43 @@ def _make_bill_code(db: Session, user_id: str) -> str:
     raise HTTPException(status_code=503, detail="Could not allocate a statement reference. Try again.")
 
 
-def _audit(filename: str, headers: list[str], rows_seen: int, rows_parsed: int, currency: str) -> dict:
+def _audit(
+    filename: str,
+    headers: list[str],
+    rows_seen: int,
+    rows_parsed: int,
+    currency: str,
+    currency_inferred: bool,
+) -> dict:
+    currency_check = {
+        "name": "currency_consistency",
+        "status": "warn" if currency_inferred else "pass",
+        "detail": (
+            f"No currency value was provided. The configured default {currency} was applied."
+            if currency_inferred else
+            f"The statement currency column consistently specified {currency}."
+        ),
+    }
     checks = [
         {"name": "document_structure", "status": "pass", "detail": "CSV header row was read."},
         {"name": "field_completeness", "status": "pass", "detail": "Date, description and amount fields were present."},
-        {"name": "currency_consistency", "status": "pass", "detail": f"One currency was assigned to this import: {currency}."},
+        currency_check,
     ]
+    issue_count = 1 if currency_inferred else 0
+    headline = (
+        f"Imported {rows_parsed} transaction rows. Confirm the configured default currency {currency} before relying on totals."
+        if currency_inferred else
+        f"Imported {rows_parsed} transaction rows using the currency specified in the file."
+    )
+    headline_zh = (
+        f"已导入 {rows_parsed} 笔交易。请在使用汇总数据前确认默认币种 {currency}。"
+        if currency_inferred else
+        f"已导入 {rows_parsed} 笔交易，币种使用文件中提供的 {currency}。"
+    )
     return {
         "document_type": "bank_statement",
         "language": {"code": "en", "name": "English", "name_zh": "英文"},
-        "currency": {"code": currency, "inferred": True, "confidence": 0.5},
+        "currency": {"code": currency, "inferred": currency_inferred},
         "layout": {
             "strategy": "table",
             "header_columns": headers,
@@ -222,17 +249,15 @@ def _audit(filename: str, headers: list[str], rows_seen: int, rows_parsed: int, 
         },
         "integrity": {
             "verdict": "review",
-            "score": 75,
             "checks": checks,
             "findings": [],
-            "counts": {"critical": 0, "high": 0, "medium": 0, "low": 1, "info": 0},
+            "counts": {"critical": 0, "high": 0, "medium": 0, "low": issue_count, "info": 0},
         },
         "summary": {
-            "headline": f"Imported {rows_parsed} transaction rows. Review the currency assumption before relying on totals.",
-            "headline_zh": f"已导入 {rows_parsed} 笔交易。使用分析结果前，请先确认币种假设。",
+            "headline": headline,
+            "headline_zh": headline_zh,
         },
     }
-
 
 def _owned_import(db: Session, user: User, bill_code: str) -> StatementImport:
     item = db.scalar(select(StatementImport).where(
@@ -389,11 +414,12 @@ async def import_statement(
 
     if len(currency_values) > 1:
         raise HTTPException(status_code=422, detail="The statement contains multiple currencies. Import each currency separately.")
+    currency_inferred = not bool(currency_values)
     currency = next(iter(currency_values), get_settings().currency).upper()
     if not re.fullmatch(r"[A-Z]{3}", currency):
         raise HTTPException(status_code=422, detail="Currency must be a three letter ISO code.")
 
-    audit = _audit(filename, headers, len(parsed), len(parsed), currency)
+    audit = _audit(filename, headers, len(parsed), len(parsed), currency, currency_inferred)
     item = StatementImport(
         user_id=user.id, bill_code=_make_bill_code(db, user.id),
         filename=filename[:255], file_hash=file_hash, currency=currency,
@@ -427,7 +453,6 @@ async def import_statement(
         "message": f"Imported {len(parsed)} statement rows.",
         "bill_code": item.bill_code,
         "document_type": "bank_statement",
-        "confidence": 0.85,
         "currency": currency,
         "transaction_count": len(parsed),
         "recurring_rows_detected": marked,
@@ -453,7 +478,6 @@ def list_bills(
             "date_range_end": item.date_range_end.isoformat() if item.date_range_end else None,
             "imported_at": item.imported_at,
             "document_type": "bank_statement",
-            "confidence": 0.85,
             "verdict": "review",
             "issue_count": 1,
             "currency": item.currency,
