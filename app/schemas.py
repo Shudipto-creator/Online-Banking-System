@@ -108,3 +108,13 @@ class BeneficiaryConfirmRequest(BaseModel):
     challenge_id: str
     challenge_token: str
     firebase_id_token: str = Field(min_length=20)
+
+
+class OperationCompleteRequest(BaseModel):
+    operation_type: str = Field(pattern="^(transfer|beneficiary_add)$")
+    target_id: str
+    challenge_id: str
+    challenge_token: str = Field(min_length=20)
+    firebase_id_token: str = Field(min_length=20)
+    destination_account_number: str | None = None
+    nickname: str | None = Field(default=None, max_length=80)
