@@ -79,6 +79,20 @@ The `weekly`, `monthly` and `annual` report period options filter rows relative 
 | GET | /api/admin/audit/verify | Verify the audit hash chain |
 | GET | /api/admin/reconciliation | Compare account balances with ledger totals |
 
+## Read only local assistant
+
+All assistant routes require an active customer session. There is no public model endpoint and the API does not expose tools for banking actions.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /api/assistant/status | Check whether the configured local model server is reachable and the selected model ID is available |
+| POST | /api/assistant/chat | Ask a read only question about the current customer's accounts and recent statement data |
+| GET | /api/assistant/conversations/{conversation_id} | Read the current customer's own saved assistant conversation |
+
+The chat request contains `message` and an optional `conversation_id`. The response contains `conversation_id`, `message`, `read_only` and `actions_performed`. The assistant has no transfer, approval, beneficiary or subscription cancellation tools. Conversation reads are scoped to the authenticated customer. Requests are limited to 15 per customer per minute, each message is limited to 4,000 characters, conversation history sent to the model is limited to 12 messages, and the conversation history endpoint returns the most recent 50 messages.
+
+The model server is optional and local only. Configure `AI_BASE_URL` and `AI_MODEL` in the root environment file. If those values are blank, the status endpoint reports that the assistant is not configured and chat requests return HTTP 503. The API rejects remote AI_BASE_URL hosts.
+
 ## System
 
 | Method | Route | Purpose |
