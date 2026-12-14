@@ -84,7 +84,10 @@ def main() -> None:
         print("Admin:", admin.email)
         print("Customer A:", alice.email)
         print("Customer B:", bob.email)
-        print("Account numbers are synthetic and only for local demonstration.")
+        print("Alice savings account:", accounts[0].account_number)
+        print("Alice current account:", accounts[1].account_number)
+        print("Bob savings account:", accounts[2].account_number)
+        print("These account numbers are synthetic and only for local demonstration.")
     except Exception:
         db.rollback()
         raise
