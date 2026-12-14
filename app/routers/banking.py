@@ -3,8 +3,7 @@
 import csv
 import io
 import secrets
-import hashlib
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timezone, timedelta
 from decimal import Decimal
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -24,12 +23,14 @@ from app.services.audit import append_audit
 from app.services.risk import RiskTierPolicy
 from app.services.transfers import execute_transfer
 from app.services.limits import read_limit
+from app.repositories.accounts import AccountRepository
+from app.repositories.transfers import TransferRepository
 
 router = APIRouter(prefix="/api", tags=["banking"])
 
 
 def _owned_account(db: Session, user: User, account_id: str) -> Account:
-    account = db.scalar(select(Account).where(Account.id == account_id, Account.owner_id == user.id))
+    account = AccountRepository(db).get_owned(account_id, user.id)
     if not account:
         raise HTTPException(status_code=404, detail="Account was not found")
     return account
@@ -40,7 +41,7 @@ def _new_challenge(db: Session, user: User, purpose: str, target_id: str) -> tup
     challenge = OperationChallenge(
         user_id=user.id, purpose=purpose, target_id=target_id,
         challenge_hash=hash_token(raw_token),
-        expires_at=utcnow() + __import__("datetime").timedelta(seconds=get_settings().otp_ttl_seconds),
+        expires_at=utcnow() + timedelta(seconds=get_settings().otp_ttl_seconds),
     )
     db.add(challenge)
     db.flush()
@@ -79,7 +80,7 @@ def _verify_challenge(db: Session, user: User, *, challenge_id: str, raw_token: 
 
 @router.get("/accounts")
 def list_accounts(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    accounts = db.scalars(select(Account).where(Account.owner_id == user.id).order_by(Account.created_at.desc())).all()
+    accounts = AccountRepository(db).list_for_owner(user.id)
     return {"items": [
         {"id": a.id, "account_number": f"••••{a.account_number[-4:]}", "account_type": a.account_type,
          "currency": a.currency, "balance": a.balance, "status": a.status, "daily_limit": a.daily_limit}
@@ -174,7 +175,7 @@ def prepare_beneficiary(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    destination = db.scalar(select(Account).where(Account.account_number == payload.destination_account_number))
+    destination = AccountRepository(db).get_by_account_number(payload.destination_account_number)
     if not destination or destination.status != "active":
         raise HTTPException(status_code=404, detail="Active destination account was not found")
     if destination.owner_id == user.id:
@@ -249,10 +250,19 @@ def prepare_transfer(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    existing = db.scalar(select(Transfer).where(Transfer.idempotency_key == payload.idempotency_key))
+    existing = TransferRepository(db).get_by_idempotency_key(payload.idempotency_key)
     if existing:
         if existing.created_by != user.id:
             raise HTTPException(status_code=409, detail="Idempotency key is already assigned to another request")
+        if (
+            existing.source_account_id != payload.source_account_id
+            or existing.amount != payload.amount
+            or existing.description != payload.description.strip()
+            or existing.destination_account_id != (
+                db.scalar(select(Account.id).where(Account.account_number == payload.destination_account_number))
+            )
+        ):
+            raise HTTPException(status_code=409, detail="Idempotency key was already used for a different transfer")
         if existing.status == "completed":
             return {"transfer_id": existing.id, "reference": existing.reference,
                     "status": existing.status, "verification_required": False}
