@@ -337,8 +337,18 @@ def confirm_transfer(
     if transfer.status == "completed":
         return {"reference": transfer.reference, "status": "completed", "amount": transfer.amount,
                 "currency": transfer.currency}
-    settings = get_settings()
-    if transfer.amount >= read_limit(db, "email_verification_threshold"):
+    pending_challenge = db.scalar(select(OperationChallenge).where(
+        OperationChallenge.user_id == user.id,
+        OperationChallenge.purpose == "transfer",
+        OperationChallenge.target_id == transfer.id,
+        OperationChallenge.consumed_at.is_(None),
+        OperationChallenge.expires_at > utcnow(),
+    ))
+    verification_required = (
+        transfer.amount >= read_limit(db, "email_verification_threshold")
+        or pending_challenge is not None
+    )
+    if verification_required:
         if not payload.challenge_id or not payload.challenge_token or not payload.firebase_id_token:
             raise HTTPException(status_code=403, detail="Fresh email-link verification is required")
         _verify_challenge(db, user, challenge_id=payload.challenge_id, raw_token=payload.challenge_token,
