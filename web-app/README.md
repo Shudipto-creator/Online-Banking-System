@@ -24,7 +24,7 @@ gcloud init
 gcloud auth application-default login
 ```
 
-Leave `GOOGLE_APPLICATION_CREDENTIALS` unset for local development. Configure the Firebase web app in `front-end/.env`, because the primary portal owns the Firebase email link completion route.
+Leave `GOOGLE_APPLICATION_CREDENTIALS` unset for local development. Configure the Firebase web app in `front-end/.env`, including `VITE_PWA_BASE_URL=http://localhost:5174`, because the primary portal owns the Firebase email link completion route and restricts the return link to that configured PWA origin.
 
 Copy this file to `.env` if you need to override the PWA defaults:
 
@@ -44,6 +44,8 @@ npm run dev
 ```
 
 Open http://localhost:5174.
+
+The local seed script prints three synthetic account numbers for transfer testing: Alice savings ends in `0001`, Alice current ends in `0002`, and Bob savings ends in `0003`. Use the full numbers printed by `python -m scripts.seed_demo`. The fixed demo numbers are `622200000000000001`, `622200000000000002` and `622200000000000003`.
 
 ## Banking operation flow
 
