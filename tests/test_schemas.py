@@ -6,22 +6,22 @@ from app.schemas import RegisterRequest, TransferPrepareRequest, ChangePasswordR
 
 def test_register_schema_normalizes_email_and_accepts_valid_customer():
     payload = RegisterRequest(
-        full_name="Alice Example", email="Alice@Example.test",
+        full_name="Alice Example", email="Alice@Example.com",
         password="finn-demo-password-2026",
     )
-    assert str(payload.email).lower() == "alice@example.test"
+    assert str(payload.email).lower() == "alice@example.com"
     assert payload.full_name == "Alice Example"
 
 
 @pytest.mark.parametrize("password", ["short1", "lettersonly", "1234567890", ""])
 def test_register_schema_rejects_weak_password(password):
     with pytest.raises(ValidationError):
-        RegisterRequest(full_name="Alice Example", email="alice@example.test", password=password)
+        RegisterRequest(full_name="Alice Example", email="alice@example.com", password=password)
 
 
 def test_password_cannot_exceed_bcrypt_utf8_byte_limit():
     with pytest.raises(ValidationError):
-        RegisterRequest(full_name="Alice Example", email="alice@example.test", password=("é" * 37))
+        RegisterRequest(full_name="Alice Example", email="alice@example.com", password=("é" * 37))
 
 
 def test_transfer_amount_is_decimal_and_quantized():
