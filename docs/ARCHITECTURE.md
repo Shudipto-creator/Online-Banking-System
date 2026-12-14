@@ -129,6 +129,12 @@ Passwords are hashed with bcrypt. FINN stores a hash of a random opaque session 
 
 The email-link flow is not a six-digit email OTP. An additional FINN challenge binds a successful Firebase identity proof to a user, operation purpose, target record, expiry and one-time consumption state.
 
+## Assistant persistence and provider boundary
+
+`assistant_conversations` stores a conversation owner, title and next message sequence. `assistant_messages` stores only user and assistant text with a unique sequence per conversation. Both tables have user ownership foreign keys. The router checks that the conversation belongs to the current user on every read and append. The service sends a maximum of 12 previous messages, up to 40 recent ledger entries and up to 40 uploaded statement rows, along with masked account details. The conversation read endpoint returns a maximum of 50 recent messages.
+
+The local model service uses the OpenAI compatible `/v1/models` and `/v1/chat/completions` endpoints. Configuration is empty by default and rejects non local hostnames. The model receives no tools, credentials, database connections or action payloads. This is an application level read only design. Natural language output is not guaranteed to be correct, and the system prompt alone is not a security boundary. The backend enforces the no action property by not exposing banking action tools to this route.
+
 ## Deployment boundary
 
 Firebase Admin uses Google Application Default Credentials. Local development uses `gcloud auth application-default login`; Google Cloud workloads should use a dedicated attached service account; supported external workloads should use Workload Identity Federation. Do not store service-account private keys in PostgreSQL. For a real deployment, put both React clients and the API behind a same-site HTTPS topology, configure exact CORS origins, use managed PostgreSQL with backups and point-in-time recovery, use a managed identity for Firebase Admin access, and send logs to a protected central service. Independent security review, penetration testing, legal review and regulatory approval are outside this course repository.
