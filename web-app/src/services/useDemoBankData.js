@@ -85,7 +85,7 @@ export function useDemoBankData() {
     window.addEventListener('finn:bank-data-refresh', refresh)
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', onVisibilityChange)
-    const refreshInterval = window.setInterval(refresh, 5000)
+    const refreshInterval = window.setInterval(refresh, 15000)
     return () => {
       active = false
       window.clearInterval(refreshInterval)
