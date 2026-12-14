@@ -55,10 +55,17 @@ def test_statement_csv_import_analysis_and_report(client):
     assert analysis["recurring"]
     assert "Netflix" in analysis["recurring"][0]["name"]
 
-    csv_report = client.get(f"/api/billflow/bills/{code}/report?format=csv")
+    monthly_json = client.get(f"/api/billflow/bills/{code}/report?period=monthly&format=json")
+    assert monthly_json.status_code == 200
+    assert monthly_json.json()["totals"]["transaction_count"] == 2
+    assert monthly_json.json()["date_from"] == "2026-03-01"
+
+    csv_report = client.get(f"/api/billflow/bills/{code}/report?period=monthly&format=csv")
     assert csv_report.status_code == 200
     assert "text/csv" in csv_report.headers["content-type"]
     assert "Netflix subscription" in csv_report.text
+    assert "Groceries" in csv_report.text
+    assert len(csv_report.text.splitlines()) == 3
 
 
 def test_exact_duplicate_statement_file_is_not_imported_twice(client):
@@ -180,3 +187,31 @@ def test_explicit_currency_is_not_marked_as_inferred(client):
     assert result["audit"]["currency"]["inferred"] is False
     checks = {item["name"]: item for item in result["audit"]["integrity"]["checks"]}
     assert checks["currency_consistency"]["status"] == "pass"
+
+
+def test_mixed_currency_aggregates_require_explicit_currency(client):
+    login_alice(client)
+    cny = upload_csv(
+        client,
+        "cny.csv",
+        "date,description,amount,currency\\n2026-01-01,Groceries,-100.00,CNY\\n",
+    )
+    usd = upload_csv(
+        client,
+        "usd.csv",
+        "date,description,amount,currency\\n2026-01-02,Groceries,-20.00,USD\\n",
+    )
+    assert cny.status_code == 200
+    assert usd.status_code == 200
+
+    assert client.get("/api/billflow/summary").status_code == 409
+    assert client.get("/api/billflow/overview").status_code == 409
+
+    cny_summary = client.get("/api/billflow/summary?currency=CNY")
+    usd_overview = client.get("/api/billflow/overview?currency=USD")
+    assert cny_summary.status_code == 200
+    assert usd_overview.status_code == 200
+    assert cny_summary.json()["totals"]["spending"] == 100.0
+    assert usd_overview.json()["spending"] == 20.0
+    assert cny_summary.json()["currency"] == "CNY"
+    assert usd_overview.json()["currency"] == "USD"
