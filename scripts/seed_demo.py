@@ -1,6 +1,5 @@
 """Seed deterministic synthetic FINN demonstration accounts and transfer history."""
 
-import os
 from decimal import Decimal
 from sqlalchemy import select
 from app.config import get_settings
@@ -18,11 +17,12 @@ def main() -> None:
     try:
         if db.scalar(select(User.id).limit(1)):
             raise SystemExit("Database is not empty. Use scripts/reset_demo.py only on a disposable demo database.")
-        admin_password = os.getenv("SEED_ADMIN_PASSWORD", "")
-        customer_password = os.getenv("SEED_CUSTOMER_PASSWORD", "")
+        settings = get_settings()
+        admin_password = settings.seed_admin_password
+        customer_password = settings.seed_customer_password
         if len(admin_password) < 12 or len(customer_password) < 12:
             raise SystemExit("Set SEED_ADMIN_PASSWORD and SEED_CUSTOMER_PASSWORD to at least 12 characters")
-        admin = User(email=os.getenv("SEED_ADMIN_EMAIL", "admin@finn.local").lower(),
+        admin = User(email=settings.seed_admin_email.lower(),
                      full_name="FINN Demo Administrator", password_hash=hash_password(admin_password),
                      email_verified=True, role="admin", status="active")
         alice = User(email="alice@example.test", full_name="Alice Example",
