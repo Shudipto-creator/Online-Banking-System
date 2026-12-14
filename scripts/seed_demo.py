@@ -25,10 +25,10 @@ def main() -> None:
         admin = User(email=settings.seed_admin_email.lower(),
                      full_name="FINN Demo Administrator", password_hash=hash_password(admin_password),
                      email_verified=True, role="admin", status="active")
-        alice = User(email="alice@example.test", full_name="Alice Example",
+        alice = User(email=settings.seed_alice_email.lower(), full_name="Alice Example",
                      password_hash=hash_password(customer_password), email_verified=True,
                      firebase_uid=None, role="customer", status="active")
-        bob = User(email="bob@example.test", full_name="Bob Example",
+        bob = User(email=settings.seed_bob_email.lower(), full_name="Bob Example",
                    password_hash=hash_password(customer_password), email_verified=True,
                    firebase_uid=None, role="customer", status="active")
         db.add_all([admin, alice, bob])
