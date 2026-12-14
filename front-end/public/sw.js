@@ -1,7 +1,7 @@
-// Service Worker for CASHFLOW PWA
+// Service Worker for FINN PWA
 // Provides offline support and caching for the app shell
 
-const CACHE_NAME = 'cashflow-v1';
+const CACHE_NAME = 'finn-v1';
 const ASSETS = [
   '/',
   '/index.html',
@@ -61,7 +61,7 @@ self.addEventListener('push', (event) => {
       }
     };
     event.waitUntil(
-      self.registration.showNotification(data.title || 'CASHFLOW', options)
+      self.registration.showNotification(data.title || 'FINN', options)
     );
   }
 });
