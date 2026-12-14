@@ -58,7 +58,7 @@ export function useDemoBankData() {
         setState((current) => current.token === cacheKey
           ? { ...current, loading: true, error: '' }
           : current)
-      } else if (!bankDataByToken.has(token)) {
+      } else if (!bankDataByToken.has(cacheKey)) {
         setState({ token: cacheKey, data: null, loading: true, error: '' })
       }
       loadBankData(token, cacheKey, force)
@@ -85,13 +85,10 @@ export function useDemoBankData() {
       if (document.visibilityState === 'visible') refresh()
     }
 
-    load(false, true)
+    load(true, true)
     window.addEventListener('finn:bank-data-refresh', refresh)
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', onVisibilityChange)
-    // Refresh promptly when a different FINN user signs in, even if that
-    // user's old cache is still in memory from an earlier session.
-    load(true, false)
     const refreshInterval = window.setInterval(refresh, 15000)
     return () => {
       active = false
