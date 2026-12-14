@@ -1,13 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
-import { BellRing, Check, ChevronLeft, RefreshCw, Repeat2, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BellRing, ChevronLeft, RefreshCw, Repeat2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
-import {
-  cancelBankSubscription,
-  getBankSubscriptions,
-  getBillflowTransactions,
-} from '../services/api.js'
-import { mergeSubscriptionSources } from '../services/subscriptions.js'
+import { getBillflowTransactions } from '../services/api.js'
+import { estimateMonthlyFromCharges, normaliseMerchant } from '../services/subscriptions.js'
 
 function money(value, language, currency = 'CNY') {
   return new Intl.NumberFormat(language === 'zh' ? 'zh-CN' : 'en', {
@@ -17,169 +13,108 @@ function money(value, language, currency = 'CNY') {
   }).format(Number(value) || 0)
 }
 
-// Backend codes are SCREAMING_SNAKE_CASE. The app translates lower-case,
-// space-separated labels, so normalise then sentence-case the result: a new
-// status the dictionary does not know yet still reads as "Paused", not
-// "PAUSED" or "paused".
-function label(code, t) {
-  const text = t(String(code || '').toLowerCase().replace(/_/g, ' '))
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text
-}
-
-function recurringGroups(transactions) {
-  const grouped = new Map()
-  for (const transaction of transactions) {
-    if (!transaction.is_recurring) continue
-    const name = String(transaction.description || 'Subscription').trim()
-    const key = name.toLocaleLowerCase()
-    const current = grouped.get(key) || { name, rows: [], total: 0 }
-    current.rows.push(transaction)
-    current.total += Math.abs(Number(transaction.amount) || 0)
-    grouped.set(key, current)
+function groupRecurringTransactions(transactions) {
+  const groups = new Map()
+  for (const transaction of transactions || []) {
+    if (!transaction.is_recurring || Number(transaction.amount) >= 0) continue
+    const name = String(transaction.description || 'Recurring charge').trim()
+    const currency = String(transaction.currency || 'CNY').toUpperCase()
+    const key = `${normaliseMerchant(name)}:${currency}`
+    if (!normaliseMerchant(name)) continue
+    const group = groups.get(key) || { name, currency, rows: [], total: 0 }
+    group.rows.push({ date: transaction.date, amount: Math.abs(Number(transaction.amount) || 0) })
+    group.total += Math.abs(Number(transaction.amount) || 0)
+    groups.set(key, group)
   }
-  return [...grouped.values()]
-    .map((group) => ({
+  return [...groups.values()].map((group) => {
+    const average = group.total / group.rows.length
+    const rows = [...group.rows].sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    return {
       ...group,
-      average: group.total / group.rows.length,
-      lastDate: group.rows.map((row) => row.date).filter(Boolean).sort().at(-1),
-      count: group.rows.length,
-    }))
-    .sort((a, b) => b.average - a.average)
+      average,
+      count: rows.length,
+      lastDate: rows.at(-1)?.date || '',
+      monthlyEstimate: estimateMonthlyFromCharges({ average, rows }),
+    }
+  }).sort((a, b) => b.monthlyEstimate - a.monthlyEstimate)
 }
 
 export default function SubscriptionsPage({ onBack, backLabel = 'Me' }) {
   const { token } = useAuth()
   const { t, language } = useLanguage()
   const [transactions, setTransactions] = useState([])
-  const [bankSubscriptions, setBankSubscriptions] = useState({ items: [], summary: {} })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  //: Subscription id awaiting inline confirmation. Cancelling is a real state
-  //: change, so a first click only arms the row and a second click commits.
-  const [pendingCancel, setPendingCancel] = useState(null)
-  const [cancellingId, setCancellingId] = useState(null)
 
   const loadSubscriptions = useCallback(async () => {
+    setLoading(true)
     setError('')
     try {
-      const [bankResult, transactionResult] = await Promise.all([
-        getBankSubscriptions(token).catch(() => ({ items: [], summary: {} })),
-        getBillflowTransactions(token, 500),
-      ])
-      setBankSubscriptions(bankResult)
-      setTransactions(transactionResult.transactions || [])
+      const result = await getBillflowTransactions(token, 500)
+      setTransactions(result.transactions || [])
     } catch (loadError) {
-      setError(loadError.message || t('Could not load subscription activity.'))
+      setError(loadError.message || t('Could not load recurring charges.'))
     } finally {
       setLoading(false)
     }
   }, [token, t])
 
-  async function handleCancel(subscription) {
-    if (cancellingId) return
-    setCancellingId(subscription.subscription_id)
-    setError('')
-    setNotice('')
-    try {
-      const result = await cancelBankSubscription(subscription.subscription_id, token)
-      setNotice(
-        result.already_cancelled
-          ? `${subscription.merchant}: ${t('Already cancelled')}.`
-          : `${subscription.merchant}: ${t('Subscription cancelled.')}`,
-      )
-      setPendingCancel(null)
-      // Reload so the totals and status badges reflect the server state rather
-      // than an optimistic local guess.
-      await loadSubscriptions()
-    } catch (cancelError) {
-      setError(cancelError.message || t('Could not cancel this subscription.'))
-    } finally {
-      setCancellingId(null)
-    }
-  }
+  useEffect(() => { loadSubscriptions() }, [loadSubscriptions])
 
-  useEffect(() => {
-    loadSubscriptions()
-  }, [loadSubscriptions])
-
-  // Headline metrics cover every subscription shown on the page: bank-account
-  // records AND recurring statement charges, de-duplicated (the same real-world
-  // subscription can appear in both feeds). Cancelled/expired bank records are
-  // listed below but do not count toward the totals.
-  const subscriptions = recurringGroups(transactions)
-  const liveSubscriptions = mergeSubscriptionSources(bankSubscriptions.items || [], subscriptions)
-    .filter((item) => item.live)
-  const monthlyEstimate = liveSubscriptions.reduce((sum, item) => sum + item.monthly, 0)
-  const annualEstimate = monthlyEstimate * 12
-  const totalCurrency = liveSubscriptions.find((item) => item.currency)?.currency || 'CNY'
-  const bankCount = liveSubscriptions.filter((item) => item.source !== 'statement').length
-  const statementCount = liveSubscriptions.filter((item) => item.source === 'statement').length
+  const subscriptions = useMemo(() => groupRecurringTransactions(transactions), [transactions])
+  const totalsByCurrency = subscriptions.reduce((totals, item) => {
+    totals[item.currency] = (totals[item.currency] || 0) + item.monthlyEstimate
+    return totals
+  }, {})
 
   return <section className="billflow-page">
     <header className="welcome billflow-welcome">
       <button className="parameters-back" onClick={onBack} aria-label={t(`Back to ${backLabel}`)}><ChevronLeft size={20}/><span>{t(backLabel)}</span></button>
-      <div><h1>{t('Subscriptions')}<span className="orange">.</span></h1><p className="subhead">{t('Find recurring charges and review what may be unused.')}</p></div>
+      <div><h1>{t('Subscriptions')}<span className="orange">.</span></h1><p className="subhead">{t('Find recurring charges in statements you have uploaded.')}</p></div>
     </header>
 
     <div className="billflow-actions">
-      <button className="billflow-secondary-action" disabled={loading} onClick={() => { setNotice(''); setPendingCancel(null); loadSubscriptions() }}><RefreshCw size={16}/>{t('Refresh detection')}</button>
+      <button className="billflow-secondary-action" disabled={loading} onClick={loadSubscriptions}>
+        <RefreshCw size={16}/>{t('Refresh detection')}
+      </button>
     </div>
     {error && <p className="billflow-feedback billflow-error" role="alert">{error}</p>}
-    {notice && <p className="billflow-feedback" role="status">{notice}</p>}
 
     {loading ? <div className="billflow-empty"><RefreshCw size={18}/><span>{t('Checking recurring charges…')}</span></div> : <>
       <div className="billflow-metrics">
-        <article className="billflow-metric"><span>{t('Active subscriptions')}</span><strong>{liveSubscriptions.length}</strong><small>{bankCount} {t('from bank')} · {statementCount} {t('from statements')}</small></article>
-        <article className="billflow-metric"><span>{t('Estimated monthly total')}</span><strong>{money(monthlyEstimate, language, totalCurrency)}</strong><small>{t('Estimated yearly')}: {money(annualEstimate, language, totalCurrency)}</small></article>
+        <article className="billflow-metric">
+          <span>{t('Possible recurring payments')}</span>
+          <strong>{subscriptions.length}</strong>
+          <small>{t('Detected from repeated statement charges')}</small>
+        </article>
+        {Object.entries(totalsByCurrency).map(([currency, total]) => <article className="billflow-metric" key={currency}>
+          <span>{t('Estimated monthly total')} · {currency}</span>
+          <strong>{money(total, language, currency)}</strong>
+          <small>{t('Estimated from observed payment intervals')}</small>
+        </article>)}
       </div>
 
       <section className="billflow-card">
-        <div className="section-heading"><div><p className="eyebrow">{t('FINN ACCOUNTS')}</p><h2>{t('Bank subscriptions')}</h2></div><span className="billflow-count">{(bankSubscriptions.items || []).length}</span></div>
-        {(bankSubscriptions.items || []).length ? <div className="billflow-transactions">{bankSubscriptions.items.map((subscription) => {
-          // The service decides whether a row can still be cancelled; the UI
-          // only renders that answer instead of keeping its own status list.
-          const cancellable = Boolean(subscription.cancellable)
-          const confirming = pendingCancel === subscription.subscription_id
-          const busy = cancellingId === subscription.subscription_id
-          return <article className="billflow-transaction subscription-transaction" key={subscription.subscription_id}>
-            <span className="billflow-transaction-icon"><Repeat2 size={16}/></span>
-            <div>
-              <b>{subscription.merchant}</b>
-              <small>
-                {label(subscription.status, t)} · {label(subscription.frequency, t)} · {subscription.next_renewal_date ? `${t('Next renewal')} ${subscription.next_renewal_date}` : t('No renewal scheduled')}{subscription.account_last4 ? ` · ••${subscription.account_last4}` : ''}
-                {subscription.cancelled_at ? ` · ${t('Cancelled {date}').replace('{date}', String(subscription.cancelled_at).slice(0, 10))}` : ''}
-              </small>
-            </div>
-            <strong className="subscription-amount">{money(subscription.amount, language, subscription.currency)}<small>{t('per charge')}</small></strong>
-            {cancellable && <div className="subscription-actions">
-              {confirming ? <>
-                <span className="subscription-confirm-label">{t('Cancel this subscription?')}</span>
-                <button type="button" className="subscription-cancel-confirm" disabled={busy} onClick={() => handleCancel(subscription)}>
-                  <Check size={13}/>{busy ? t('Cancelling…') : t('Confirm cancel')}
-                </button>
-                <button type="button" className="subscription-cancel-dismiss" disabled={busy} onClick={() => setPendingCancel(null)}>
-                  <X size={13}/>{t('Keep it')}
-                </button>
-              </> : <button type="button" className="subscription-cancel" onClick={() => setPendingCancel(subscription.subscription_id)}>
-                <X size={13}/>{t('Cancel subscription')}
-              </button>}
-            </div>}
-          </article>
-        })}</div> : <div className="billflow-empty"><BellRing size={18}/><span>{t('No bank subscriptions were found for your accounts.')}</span></div>}
-        <p className="billflow-disclaimer">{t('Active subscriptions total')} {money(bankSubscriptions.summary?.monthly_recurring || 0, language, bankSubscriptions.summary?.currency)}/{t('month')} · {money(bankSubscriptions.summary?.annual_recurring || 0, language, bankSubscriptions.summary?.currency)}/{t('year')}</p>
-      </section>
-
-      <section className="billflow-card">
-        <div className="section-heading"><div><h2>{t('Recurring subscriptions')}</h2></div><span className="billflow-count">{subscriptions.length}</span></div>
-        {subscriptions.length ? <div className="billflow-transactions">{subscriptions.map((subscription) => <article className="billflow-transaction subscription-transaction" key={subscription.name.toLocaleLowerCase()}>
+        <div className="section-heading">
+          <div><p className="eyebrow">{t('STATEMENT DETECTION')}</p><h2>{t('Recurring charges')}</h2></div>
+          <span className="billflow-count">{subscriptions.length}</span>
+        </div>
+        {subscriptions.length ? <div className="billflow-transactions">{subscriptions.map((item) => <article className="billflow-transaction subscription-transaction" key={`${normaliseMerchant(item.name)}:${item.currency}`}>
           <span className="billflow-transaction-icon"><Repeat2 size={16}/></span>
-          <div><b>{subscription.name}</b><small>{t('{count} observed charges').replace('{count}', String(subscription.count))}{subscription.lastDate ? ` · ${t('Last seen')} ${subscription.lastDate}` : ''}</small></div>
-          <strong>{money(subscription.average, language)}<small>{t('per charge')}</small></strong>
-        </article>)}</div> : <div className="billflow-empty"><BellRing size={18}/><span>{t('No recurring charges found yet. Import a statement with repeated payments to detect subscriptions.')}</span></div>}
+          <div>
+            <b>{item.name}</b>
+            <small>{t('{count} observed charges').replace('{count}', String(item.count))} · {t('Last seen')} {item.lastDate}</small>
+            <small>{t('Estimated monthly')}: {money(item.monthlyEstimate, language, item.currency)}</small>
+          </div>
+          <strong>{money(item.average, language, item.currency)}<small>{t('per charge')}</small></strong>
+        </article>)}</div> : <div className="billflow-empty">
+          <BellRing size={18}/><span>{t('No recurring charges found. Upload a statement containing repeated payments to detect them.')}</span>
+        </div>}
       </section>
 
-      <p className="billflow-disclaimer">{t('Cancelling stops future charges and cancels the linked direct debit. Past charges are not refunded.')} <span className="subscription-chat-hint">{t('You can also cancel an active subscription by asking FINN AI in chat.')}</span></p>
+      <p className="billflow-disclaimer">
+        {t('These are estimates based on repeated transactions in uploaded statements. FINN cannot confirm a live subscription contract or cancel a merchant payment from a statement alone.')}
+      </p>
     </>}
   </section>
 }
