@@ -58,6 +58,13 @@ export function AuthProvider({ children }) {
     return api.register(data)
   }
 
+  async function updateProfile(payload) {
+    const updated = await api.updateProfile(payload, COOKIE_SESSION)
+    const normalized = normalizeUser(updated)
+    setUser(normalized)
+    return normalized
+  }
+
   async function signOut() {
     try {
       await api.logout()
@@ -73,6 +80,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     signIn,
     signUp,
+    updateProfile,
     signOut,
   }), [user, loading])
 
