@@ -20,32 +20,32 @@ import { refreshDemoBankData } from './services/useDemoBankData.js'
 export default function App() {
   const { isAuthenticated, user, signOut } = useAuth()
   const [active, setActive] = useState(() => {
-    const saved = sessionStorage.getItem('cashflow-active-screen')
+    const saved = sessionStorage.getItem('finn-active-screen')
     return ['home', 'contacts', 'cfo-ai', 'activity', 'me', 'parameters', 'bills-analysis', 'subscriptions'].includes(saved) ? saved : 'home'
   })
   const [billflowReturnScreen, setBillflowReturnScreen] = useState('me')
   const [notice, setNotice] = useState('')
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('cashflow-theme')
+    const saved = localStorage.getItem('finn-theme')
     return saved === 'light' ? 'light' : 'dark'
   })
   const { t } = useLanguage()
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('cashflow-theme', theme)
+    localStorage.setItem('finn-theme', theme)
   }, [theme])
   useEffect(() => {
-    sessionStorage.setItem('cashflow-active-screen', active)
+    sessionStorage.setItem('finn-active-screen', active)
   }, [active])
   const notify = (message) => showNotice(setNotice, t(message))
   function changeTheme(nextTheme) {
     const next = nextTheme === 'light' ? 'light' : 'dark'
-    localStorage.setItem('cashflow-theme', next)
+    localStorage.setItem('finn-theme', next)
     setTheme(next)
   }
   function handleSignOut() {
     setActive('home')
-    sessionStorage.setItem('cashflow-active-screen', 'home')
+    sessionStorage.setItem('finn-active-screen', 'home')
     signOut()
   }
   function navigate(id) {
