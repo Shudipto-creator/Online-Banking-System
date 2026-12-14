@@ -1,5 +1,8 @@
+from datetime import timedelta
 from decimal import Decimal
 import time
+from app.database import SessionLocal
+from app.models import OperationChallenge, utcnow
 
 
 def _login_customer(client):
@@ -94,3 +97,69 @@ def test_projected_daily_total_requires_email_verification(client):
     assert projected["verification_required"] is True
     direct = client.post(f"/api/transfers/{projected['transfer_id']}/confirm", json={})
     assert direct.status_code == 403
+
+
+
+def test_expired_daily_risk_challenge_cannot_be_bypassed(client):
+    source_account_id = _login_customer(client)
+    first = client.post("/api/transfers/prepare", json={
+        "source_account_id": source_account_id,
+        "destination_account_number": "622200000000000002",
+        "amount": "700.00",
+        "description": "Below individual threshold",
+        "idempotency_key": "test-expired-daily-risk-0001",
+    }).json()
+    assert first["verification_required"] is False
+    assert client.post(f"/api/transfers/{first['transfer_id']}/confirm", json={}).status_code == 200
+
+    second = client.post("/api/transfers/prepare", json={
+        "source_account_id": source_account_id,
+        "destination_account_number": "622200000000000002",
+        "amount": "400.00",
+        "description": "Cross daily threshold",
+        "idempotency_key": "test-expired-daily-risk-0002",
+    }).json()
+    assert second["verification_required"] is True
+
+    with SessionLocal() as db:
+        challenge = db.get(OperationChallenge, second["challenge_id"])
+        challenge.expires_at = utcnow() - timedelta(seconds=1)
+        db.commit()
+
+    # The challenge is now expired, but the transfer remains marked as requiring proof.
+    bypass = client.post(f"/api/transfers/{second['transfer_id']}/confirm", json={})
+    assert bypass.status_code == 403
+
+
+def test_transfer_challenge_reissue_invalidates_old_email_link(client, monkeypatch):
+    source_account_id = _login_customer(client)
+    payload = {
+        "source_account_id": source_account_id,
+        "destination_account_number": "622200000000000002",
+        "amount": "1200.00",
+        "description": "Reissue verification link",
+        "idempotency_key": "test-reissue-challenge-0001",
+    }
+    first = client.post("/api/transfers/prepare", json=payload).json()
+    second = client.post("/api/transfers/prepare", json=payload).json()
+    assert second["verification_required"] is True
+    assert second["challenge_id"] != first["challenge_id"]
+
+    from app.routers import verification
+    monkeypatch.setattr(verification, "verify_firebase_id_token", lambda token: {
+        "email": "alice@example.com", "uid": "alice-firebase-uid",
+        "email_verified": True, "auth_time": int(time.time()),
+    })
+    old_link = client.post("/api/verification/complete", json={
+        "operation_type": "transfer", "target_id": first["transfer_id"],
+        "challenge_id": first["challenge_id"], "challenge_token": first["challenge_token"],
+        "firebase_id_token": "test-firebase-id-token",
+    })
+    assert old_link.status_code == 409
+
+    new_link = client.post("/api/verification/complete", json={
+        "operation_type": "transfer", "target_id": second["transfer_id"],
+        "challenge_id": second["challenge_id"], "challenge_token": second["challenge_token"],
+        "firebase_id_token": "test-firebase-id-token",
+    })
+    assert new_link.status_code == 200
