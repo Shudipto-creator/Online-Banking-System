@@ -23,6 +23,7 @@ from app.security import hash_token, verify_firebase_id_token
 from app.services.audit import append_audit
 from app.services.risk import RiskTierPolicy
 from app.services.transfers import execute_transfer
+from app.services.limits import read_limit
 
 router = APIRouter(prefix="/api", tags=["banking"])
 
@@ -278,7 +279,7 @@ def prepare_transfer(
         raise HTTPException(status_code=409, detail="Source account is not active")
     if source.currency != destination.currency:
         raise HTTPException(status_code=409, detail="Currency conversion is not supported for internal transfers")
-    if payload.amount > get_settings().transfer_per_transaction_limit:
+    if payload.amount > read_limit(db, "per_transaction_limit"):
         raise HTTPException(status_code=422, detail="Transfer exceeds the per-transaction limit")
     if source.balance < payload.amount:
         raise HTTPException(status_code=409, detail="Insufficient available balance")
@@ -289,7 +290,10 @@ def prepare_transfer(
         Transfer.source_account_id == source.id, Transfer.status == "completed",
         Transfer.created_at >= day_start
     )) or Decimal("0.00")
-    risk_required = RiskTierPolicy().requires_email_verification(payload.amount, sent_today + payload.amount)
+    risk_required = RiskTierPolicy().requires_email_verification(
+        payload.amount, sent_today + payload.amount,
+        read_limit(db, "email_verification_threshold")
+    )
     transfer = Transfer(
         reference=f"FNN{uuid4().hex[:12].upper()}", created_by=user.id,
         source_account_id=source.id, destination_account_id=destination.id,
