@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowUpRight, Loader2, Plus, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { Loader2, Plus, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { deleteBeneficiary, getBeneficiaries, prepareBeneficiary } from '../services/api.js'
