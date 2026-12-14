@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import Transfer from "./pages/Transfer";
 import Beneficiaries from "./pages/Beneficiaries";
 import Admin from "./pages/Admin";
+import Profile from "./pages/Profile";
 
 function Shell({ children }) {
   const { user, logout } = useAuth();
@@ -20,7 +21,7 @@ function Shell({ children }) {
       <header className="topbar">
         <Link className="brand" to="/">FINN<span>.</span></Link>
         <nav>
-          {user && user.role !== "admin" && <><Link to="/dashboard">Overview</Link><Link to="/transfer">Transfer</Link><Link to="/beneficiaries">Beneficiaries</Link></>}
+          {user && user.role !== "admin" && <><Link to="/dashboard">Overview</Link><Link to="/transfer">Transfer</Link><Link to="/beneficiaries">Beneficiaries</Link><Link to="/profile">Profile</Link></>}
           {user?.role === "admin" && <Link to="/admin">Administration</Link>}
         </nav>
         {user ? <div className="user-menu"><span>{user.full_name}</span><button className="button button-quiet" onClick={leave}>Sign out</button></div> : <Link className="button button-light" to="/login">Sign in</Link>}
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/dashboard" element={<ProtectedPage><Dashboard /></ProtectedPage>} />
             <Route path="/transfer" element={<ProtectedPage><Transfer /></ProtectedPage>} />
             <Route path="/beneficiaries" element={<ProtectedPage><Beneficiaries /></ProtectedPage>} />
+            <Route path="/profile" element={<ProtectedPage><Profile /></ProtectedPage>} />
           </Route>
           <Route element={<ProtectedRoute admin />}>
             <Route path="/admin" element={<ProtectedPage><Admin /></ProtectedPage>} />
