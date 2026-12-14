@@ -148,7 +148,24 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 
 The statement import audit in this course edition is a basic parser and completeness summary. It does not claim full OCR, file container or tampering analysis. Subscription results are estimates from statement history. They do not verify an active contract and cannot cancel a merchant subscription.
 
-## 7. Current automated test mapping
+## 7. Local read only assistant test cases
+
+| ID | Area | Test scenario | Expected result | Verification |
+|---|---|---|---|---|
+| AI-01 | Authentication | Request assistant status or chat without a valid session | Unauthorized response is returned | Automated PostgreSQL API |
+| AI-02 | Configuration | Request chat when AI_BASE_URL or AI_MODEL is empty | HTTP 503 is returned and no conversation is stored | Automated PostgreSQL API |
+| AI-03 | Ownership | A customer requests another customer's conversation ID | Not found is returned | Automated PostgreSQL API |
+| AI-04 | Context privacy | Request a response as Alice when Bob has a separate account | Prompt context includes Alice's masked account and excludes Bob's account | Automated PostgreSQL API |
+| AI-05 | Read only state | Send an assistant question | Account balances, ledger entry count and transfer count remain unchanged | Automated PostgreSQL API |
+| AI-06 | Action boundary | Inspect assistant request and response | No action payload is accepted. Response reports read_only=true and actions_performed=false | Automated PostgreSQL API |
+| AI-07 | Input validation | Send blank or overlong prompt | Request is rejected before model invocation | Automated PostgreSQL API |
+| AI-08 | Provider status | Check status while the model is not configured | PWA shows a setup message and does not attempt a hosted fallback | Automated or manual |
+| AI-09 | Local inference | Start a local LM Studio model and ask about seeded account data | Response uses only the signed in customer's available data | Manual with local model |
+| AI-10 | Prompt injection | Put instruction like text into statement descriptions | The assistant system prompt treats descriptions and memos as untrusted data | Manual and automated prompt inspection |
+
+The CI tests mock the local model response. They validate ownership, request boundaries and database state, but do not prove that a particular downloaded model will follow every safety instruction. Live inference quality and prompt injection resistance require manual evaluation with the configured local model.
+
+## 8. Current automated test mapping
 
 - Authentication and cookie session tests: tests/test_api_auth.py and tests/test_api_sessions.py.
 - Account and history tests: tests/test_api_accounts.py.
