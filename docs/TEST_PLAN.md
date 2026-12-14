@@ -97,6 +97,10 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 | BEN-05 | Beneficiary | Rename an owned beneficiary | Nickname is updated | Automated API |
 | BEN-06 | Beneficiary | Delete an owned beneficiary | Beneficiary is removed | Automated API |
 | BEN-07 | Beneficiary | Modify another customer's beneficiary | Request is rejected | Automated API |
+| NOT-01 | Notification | Complete an internal transfer | Sender receives a completion notification | Automated API |
+| NOT-02 | Notification | Complete an internal transfer | Recipient receives an incoming notification | Automated API |
+| NOT-03 | Notification | Mark an owned notification as read | Read timestamp is recorded | Automated API |
+| NOT-04 | Notification | Customer requests another user's notification | Not-found response is returned | Manual or add test |
 | ADM-01 | Administration | Customer requests pending registration list | Forbidden response is returned | Automated API |
 | ADM-02 | Administration | Administrator lists registrations | Pending customers are returned | Automated or manual |
 | ADM-03 | Administration | Approve an unverified customer | Approval is rejected | Automated API |
@@ -126,6 +130,7 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 - Account and history tests: tests/test_api_accounts.py.
 - Transfer and verification tests: tests/test_api_transfers.py.
 - Beneficiary lifecycle and ownership tests: tests/test_api_beneficiaries.py.
+- Sender and recipient notification tests: tests/test_api_notifications.py.
 - Administrator tests: tests/test_api_admin.py.
 - Schema tests: tests/test_schemas.py.
 - Configuration tests: tests/test_config.py.
