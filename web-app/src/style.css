@@ -407,3 +407,14 @@ html[data-theme='light'] .notification-row-icon{border-color:#ead9cd;background:
 .me-profile-editor{margin:12px 0 14px}
 .me-profile-editor .section-heading{display:flex;align-items:center;justify-content:space-between}
 .me-profile-editor .notification-close{width:31px;height:31px;flex:none}
+
+.activity-tools{display:flex;align-items:flex-end;gap:10px;margin:0 0 14px;padding:12px;border:1px solid #242623;border-radius:10px;background:#101110}
+.activity-tools>label{display:flex;flex:1;min-width:0;flex-direction:column;gap:6px;color:#92928c;font-size:10px}
+.activity-tools select{width:100%;min-width:0;height:37px;padding:0 9px;border:1px solid #343530;border-radius:8px;background:#171815;color:#e8e7e2;font:400 11px 'DM Sans',sans-serif}
+.activity-download{min-height:37px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid #cf7452;border-radius:8px;background:#cf7452;color:#fff;font:600 10px 'DM Sans',sans-serif;white-space:nowrap}
+.activity-download:disabled{opacity:.55;cursor:wait}
+html[data-theme='light'] .activity-tools{border-color:#e1e2dd;background:#fff}
+html[data-theme='light'] .activity-tools>label{color:#747a73}
+html[data-theme='light'] .activity-tools select{border-color:#daddd7;background:#f8f8f5;color:#30332f}
+html[data-theme='light'] .activity-download{border-color:#bf6b4b;background:#bf6b4b}
+@media(max-width:430px){.activity-tools{gap:7px;padding:10px}.activity-download{padding:0 9px;font-size:9px}}
