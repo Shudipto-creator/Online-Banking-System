@@ -97,3 +97,43 @@ class BeneficiaryConfirmRequest(BaseModel):
     challenge_id: str
     challenge_token: str
     firebase_id_token: str = Field(min_length=20)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=72)
+    new_password: str = Field(min_length=10, max_length=72)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        if not any(ch.isalpha() for ch in value) or not any(ch.isdigit() for ch in value):
+            raise ValueError("Password must include at least one letter and one digit")
+        return value
+
+
+class ProfileUpdateRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    phone: str | None = Field(default=None, max_length=32)
+
+
+class BeneficiaryUpdateRequest(BaseModel):
+    nickname: str = Field(min_length=1, max_length=80)
+
+
+class TransferConfirmRequest(BaseModel):
+    challenge_id: str | None = None
+    challenge_token: str | None = None
+    firebase_id_token: str | None = None
+
+
+class BeneficiaryPrepareRequest(BaseModel):
+    destination_account_number: str = Field(min_length=6, max_length=24)
+    nickname: str = Field(min_length=1, max_length=80)
+
+
+class BeneficiaryConfirmRequest(BaseModel):
+    destination_account_number: str = Field(min_length=6, max_length=24)
+    nickname: str = Field(min_length=1, max_length=80)
+    challenge_id: str
+    challenge_token: str
+    firebase_id_token: str = Field(min_length=20)
