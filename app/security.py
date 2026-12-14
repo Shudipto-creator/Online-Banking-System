@@ -44,7 +44,11 @@ def verify_firebase_id_token(id_token: str) -> dict:
         except ValueError:
             options = {"projectId": settings.firebase_project_id}
             try:
-                credential = credentials.ApplicationDefault()
+                credential = (
+                    credentials.Certificate(settings.google_application_credentials)
+                    if settings.google_application_credentials
+                    else credentials.ApplicationDefault()
+                )
                 firebase_app = firebase_admin.initialize_app(credential, options, name="finn")
             except Exception as exc:
                 raise RuntimeError("Firebase Admin credentials are unavailable") from exc
