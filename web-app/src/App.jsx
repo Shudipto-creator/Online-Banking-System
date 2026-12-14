@@ -12,6 +12,7 @@ import NotificationCenter from './components/NotificationCenter.jsx'
 import ParametersPage from './pages/ParametersPage.jsx'
 import BillsPage from './pages/BillsPage.jsx'
 import SubscriptionsPage from './pages/SubscriptionsPage.jsx'
+import CfoChatPage from './pages/CfoChatPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 import { useLanguage } from './context/LanguageContext.jsx'
@@ -21,7 +22,7 @@ export default function App() {
   const { isAuthenticated, user, signOut, loading: authLoading } = useAuth()
   const [active, setActive] = useState(() => {
     const saved = sessionStorage.getItem('finn-active-screen')
-    return ['home', 'contacts', 'activity', 'transfer', 'me', 'parameters', 'bills-analysis', 'subscriptions'].includes(saved) ? saved : 'home'
+    return ['home', 'contacts', 'activity', 'transfer', 'me', 'parameters', 'bills-analysis', 'subscriptions', 'cfo-ai'].includes(saved) ? saved : 'home'
   })
   const [notice, setNotice] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -52,9 +53,7 @@ export default function App() {
     setNotificationsOpen(true)
   }
   function navigate(id) {
-    const unavailableModules = {
-      'cfo-ai': 'The original FINN AI assistant is retained in the interface but is not connected to this PostgreSQL course backend yet.',
-    }
+    const unavailableModules = {}
     if (unavailableModules[id]) {
       notify(unavailableModules[id])
       return
@@ -64,11 +63,12 @@ export default function App() {
   }
   if (authLoading) return <main className="auth-screen"><div className="auth-loading"><span className="brand-mark">F</span><b>FINN</b><p>Checking your secure session…</p></div></main>
   if (!isAuthenticated) return <AuthPage />
-  return <main className="app-shell">
+  return <main className={`app-shell ${active === 'cfo-ai' ? 'chat-mode' : ''}`}>
     <AppHeader onHome={() => navigate('home')} onNotify={openNotifications} />
     <div className="screen-panel" hidden={active !== 'home'}><HomePage onNavigate={navigate} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'contacts'}><ContactsPage onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'activity'}><ActivityPage onNotice={notify} /></div>
+    <div className="screen-panel" hidden={active !== 'cfo-ai'}><CfoChatPage isActive={active === 'cfo-ai'} /></div>
     <div className="screen-panel" hidden={active !== 'transfer'}><TransferPage onBack={() => navigate('home')} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'me'}><MePage onNotice={notify} onNavigate={navigate} user={user} onSignOut={handleSignOut} /></div>
     <div className="screen-panel" hidden={active !== 'parameters'}><ParametersPage theme={theme} onThemeChange={changeTheme} onBack={()=>setActive('me')} /></div>
