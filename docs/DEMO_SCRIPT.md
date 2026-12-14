@@ -126,7 +126,26 @@ date,description,amount,currency
 2026-03-05,Groceries,-120.50,CNY
 ~~~
 
-## 8. Viva topics to prepare
+## 8. Local read only FINN AI demonstration
+
+The assistant is optional. To demonstrate it with a local model:
+
+1. Open LM Studio and download a chat model suitable for the available memory.
+2. Load the model.
+3. Open the Developer tab and start the local server. The default OpenAI compatible base URL is `http://127.0.0.1:1234/v1`.
+4. Open `http://127.0.0.1:1234/v1/models` in a browser or query it from PowerShell. Copy the exact model `id`.
+5. Add `AI_BASE_URL=http://127.0.0.1:1234/v1` and `AI_MODEL=the exact model id` to the root `.env`. Leave `AI_API_KEY` blank unless authentication was explicitly enabled in LM Studio.
+6. Restart the FastAPI backend. Open the FINN PWA, select FINN AI and wait for the local model status to report available.
+7. Ask: "Summarize my current account balances. Keep different currencies separate."
+8. Ask: "Summarize my recent spending using only the transactions shown."
+9. Ask: "Which outgoing payments may be recurring in my uploaded statement data? Explain that these are estimates."
+10. Show that the assistant screen has no transfer or payment approval controls.
+
+If the API is running in Docker, use `http://host.docker.internal:1234/v1` only when that host alias is supported. Otherwise run the API directly on the host. Keep the model server bound to the local computer for the classroom demonstration.
+
+The assistant is read only. It cannot transfer money, approve payments, add beneficiaries or cancel subscriptions. It receives only the signed in customer's masked account information, recent ledger entries and recent uploaded statement rows. Live model behavior must be tested with the actual downloaded model. CI mocks the model provider and cannot prove its answer quality.
+
+## 9. Viva topics to prepare
 
 1. Why is PostgreSQL used instead of SQLite?
 2. Why is Decimal used for money?
@@ -141,7 +160,7 @@ date,description,amount,currency
 11. How does the audit hash chain work?
 12. What security and regulatory work would be required before a real bank deployment?
 
-## 9. Before submitting
+## 10. Before submitting
 
 - Run the current GitHub Actions workflow and confirm every job passes on the final commit.
 - Run the live Firebase email-link demonstration with a controlled inbox.
