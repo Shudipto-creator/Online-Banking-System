@@ -8,11 +8,6 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    if (!sessionStorage.getItem("finn_access_token")) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
     try {
       setUser(await authApi.me());
     } catch {
