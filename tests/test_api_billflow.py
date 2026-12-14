@@ -152,7 +152,7 @@ def test_default_currency_is_disclosed_as_an_assumption(client):
     uploaded = upload_csv(
         client,
         "no-currency.csv",
-        "date,description,amount\\n2026-01-01,Groceries,-25.00\\n",
+        "date,description,amount\n2026-01-01,Groceries,-25.00\n",
     )
     assert uploaded.status_code == 200
     result = uploaded.json()
@@ -170,7 +170,7 @@ def test_explicit_currency_is_not_marked_as_inferred(client):
     uploaded = upload_csv(
         client,
         "explicit-currency.csv",
-        "date,description,amount,currency\\n2026-01-01,Salary,1200.00,USD\\n",
+        "date,description,amount,currency\n2026-01-01,Salary,1200.00,USD\n",
     )
     assert uploaded.status_code == 200
     result = uploaded.json()
