@@ -11,6 +11,7 @@ from app.database import get_db
 from app.dependencies import get_admin_user
 from app.models import Account, AuditLog, LedgerEntry, SystemLimit, User
 from app.services.audit import append_audit, verify_audit_chain
+from app.services.limits import read_limits
 
 router = APIRouter(prefix="/api/admin", tags=["administration"])
 
@@ -154,3 +155,8 @@ def reconciliation(admin: User = Depends(get_admin_user), db: Session = Depends(
                       "balance": account.balance, "ledger_total": ledger_total,
                       "balanced": account.balance == ledger_total})
     return {"balanced": all(x["balanced"] for x in items), "accounts_checked": len(items), "items": items}
+
+
+@router.get("/limits")
+def get_limits(admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
+    return {key: str(value) for key, value in read_limits(db).items()}
