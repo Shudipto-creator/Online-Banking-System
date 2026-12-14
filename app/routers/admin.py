@@ -11,7 +11,7 @@ from app.database import get_db
 from app.dependencies import get_admin_user
 from app.models import Account, AuditLog, LedgerEntry, SystemLimit, User
 from app.services.audit import append_audit, verify_audit_chain
-from app.services.limits import read_limits
+from app.services.limits import read_limit, read_limits
 
 router = APIRouter(prefix="/api/admin", tags=["administration"])
 
@@ -45,7 +45,7 @@ def approve_registration(user_id: str, admin: User = Depends(get_admin_user), db
     account_number = f"62{randbelow(10**16):016d}"
     account = Account(owner_id=user.id, account_number=account_number, account_type="savings",
                       currency=get_settings().currency, balance=Decimal("0.00"),
-                      daily_limit=get_settings().transfer_daily_limit, status="active")
+                      daily_limit=read_limit(db, "daily_limit"), status="active")
     db.add(account)
     user.status = "active"
     db.flush()
