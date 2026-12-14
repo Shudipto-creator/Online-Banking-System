@@ -1,12 +1,12 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
 
+// Browser sessions use an HttpOnly cookie. JavaScript never reads the session secret.
 export function getAccessToken() {
-  return sessionStorage.getItem("finn_access_token");
+  return null;
 }
 
-export function setAccessToken(token) {
-  if (token) sessionStorage.setItem("finn_access_token", token);
-  else sessionStorage.removeItem("finn_access_token");
+export function setAccessToken() {
+  // Kept as a compatibility function for older page components.
 }
 
 export async function api(path, options = {}) {
@@ -17,6 +17,7 @@ export async function api(path, options = {}) {
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
+    credentials: "include",
     headers,
     body: options.body && typeof options.body !== "string" && !(options.body instanceof FormData)
       ? JSON.stringify(options.body) : options.body,
@@ -46,7 +47,7 @@ export async function downloadStatement(accountId) {
   const token = getAccessToken();
   const response = await fetch(
     `${API_BASE}/accounts/${encodeURIComponent(accountId)}/statement.csv`,
-    { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    { credentials: "include", headers: token ? { Authorization: `Bearer ${token}` } : {} }
   );
   if (!response.ok) {
     const type = response.headers.get("content-type") || "";
