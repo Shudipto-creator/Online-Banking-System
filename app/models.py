@@ -80,7 +80,8 @@ class Transfer(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     description: Mapped[str] = mapped_column(String(140), default="", nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
-    status: Mapped[str] = mapped_column(String(20), default="completed", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    requires_verification: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_transfers_positive_amount"),
