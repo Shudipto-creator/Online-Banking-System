@@ -1,10 +1,9 @@
 export const SESSION_EXPIRED_EVENT = 'finn:session-expired'
 
 /**
- * A 401 on an authenticated request means the JWT in localStorage is invalid
- * or expired (e.g. the server SECRET_KEY was regenerated). Clear it and notify
- * AuthContext so the UI returns to sign-in instead of polling forever and
- * showing an empty "no bank data" dashboard.
+ * A 401 on an authenticated request means the server side FINN session is
+ * invalid, expired or revoked. Clear obsolete bearer token remnants and notify
+ * AuthContext so protected screens return to the sign in view.
  */
 function ensureAuthorized(response) {
   if (response.status !== 401) return
@@ -14,7 +13,7 @@ function ensureAuthorized(response) {
   throw new Error('Your session has expired — please sign in again.')
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\\/$/, '').replace(/\\/api$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '').replace(/\/api$/, '')
 
 // FINN uses an HttpOnly cookie. Never copy that session secret into JavaScript
 // or localStorage. The sentinel exists only for older components that expect
