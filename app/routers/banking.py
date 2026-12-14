@@ -8,7 +8,7 @@ from decimal import Decimal
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
@@ -265,6 +265,18 @@ def prepare_transfer(
             )
         ):
             raise HTTPException(status_code=409, detail="Idempotency key was already used for a different transfer")
+        if existing.status == "completed":
+            return {"transfer_id": existing.id, "reference": existing.reference,
+                    "status": existing.status, "verification_required": False}
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"finn_transfer_challenge:{user.id}:{existing.id}"},
+        )
+        existing = db.scalar(select(Transfer).where(
+            Transfer.id == existing.id
+        ).with_for_update())
+        if not existing:
+            raise HTTPException(status_code=404, detail="Transfer was not found")
         if existing.status == "completed":
             return {"transfer_id": existing.id, "reference": existing.reference,
                     "status": existing.status, "verification_required": False}
