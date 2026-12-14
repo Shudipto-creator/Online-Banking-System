@@ -85,7 +85,7 @@ class Transfer(Base):
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_transfers_positive_amount"),
         CheckConstraint("source_account_id <> destination_account_id", name="ck_transfer_distinct_accounts"),
-        CheckConstraint("status IN ('completed', 'reversed')", name="ck_transfers_status"),
+        CheckConstraint("status IN ('pending', 'completed', 'reversed')", name="ck_transfers_status"),
         Index("ix_transfers_created_at", "created_at"),
     )
 
