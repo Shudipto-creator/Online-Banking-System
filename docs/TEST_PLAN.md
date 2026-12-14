@@ -1,0 +1,135 @@
+# FINN test plan and acceptance matrix
+
+## 1. Test objectives
+
+The purpose of testing is to check the functional requirements, security boundaries, database consistency and build reproducibility of the FINN course edition. Banking behavior must be tested against PostgreSQL. SQLite is rejected by application configuration and is not a substitute for PostgreSQL row locking or transaction behavior.
+
+## 2. Test levels
+
+| Test level | Scope | Tool or method |
+|---|---|---|
+| Schema and configuration | Pydantic inputs, currency and database settings | Pytest |
+| Unit | Password helpers, token hashing, risk policy and audit digest | Pytest |
+| API integration | Login, account ownership, registration, transfer and admin routes | FastAPI TestClient with PostgreSQL |
+| Database integration | Alembic, PostgreSQL constraints, atomic transfers and ledger integrity | PostgreSQL 16 service in GitHub Actions |
+| Frontend build | React dependency installation and production bundle | npm and Vite |
+| Retained PWA build | Preserved companion PWA dependency installation and production bundle | npm and Vite |
+| Acceptance demonstration | Real Firebase email-link flow, customer tasks and admin review | Manual demonstration using synthetic data |
+
+## 3. Test environment
+
+- PostgreSQL 16.
+- Python 3.11 or later.
+- FastAPI TestClient.
+- Pytest and pytest-cov.
+- React 18 and Vite.
+- Firebase Authentication email-link provider for manual verification.
+- Synthetic customers and account records only.
+
+The automated integration fixture creates users and accounts in PostgreSQL. Tests patch Firebase token verification only where an end-to-end Firebase test would require a real Firebase project. Firebase signature verification itself is not replaced in the application.
+
+## 4. Entry and exit conditions
+
+**Entry conditions:** the required environment variables are available, PostgreSQL is reachable, the current Alembic migration can be applied and the source branch is the commit under test.
+
+**Exit conditions:** all required automated tests pass, all three CI jobs pass on the final commit, the migration succeeds from an empty database, both frontends build, and the manual Firebase demonstration is completed before claiming the email-link integration has been verified against a live Firebase project.
+
+## 5. Test case catalogue
+
+The catalogue has more than fifty cases. The automated test files are listed in the final column. A manual case must be recorded as passed only after it is actually demonstrated.
+
+| ID | Area | Test scenario | Expected result | Verification |
+|---|---|---|---|---|
+| ENV-01 | Configuration | Configure a SQLite URL | Configuration is rejected | Automated |
+| ENV-02 | Configuration | Configure a PostgreSQL URL | Configuration is accepted | Automated |
+| ENV-03 | Configuration | Use a development secret in production mode | Configuration is rejected | Automated |
+| ENV-04 | Configuration | Use an unknown currency format | Configuration is rejected | Manual or add test |
+| AUTH-01 | Registration | Submit a valid customer registration | Pending user is created | Automated API |
+| AUTH-02 | Registration | Submit an already registered email | Conflict is returned | Manual or add test |
+| AUTH-03 | Registration | Submit a short password | Validation error is returned | Automated schema |
+| AUTH-04 | Registration | Submit a password without a digit | Validation error is returned | Automated schema |
+| AUTH-05 | Email | Verify a customer with matching Firebase email | Email becomes verified | Automated with patched token verifier |
+| AUTH-06 | Email | Verify using another email identity | Verification is rejected | Manual or add test |
+| AUTH-07 | Login | Sign in with correct credentials | HttpOnly session cookie is issued | Automated API |
+| AUTH-08 | Login | Sign in with an unknown email | Generic authentication failure | Automated API |
+| AUTH-09 | Login | Sign in before administrator approval | Login is rejected | Automated or manual |
+| AUTH-10 | Login | Submit five wrong passwords | Customer is temporarily locked | Automated API |
+| AUTH-11 | Login | Submit excessive requests from one IP and email | Rate limit is returned | Automated API |
+| AUTH-12 | Session | Inspect the session cookie | Cookie is HttpOnly | Automated API |
+| AUTH-13 | Session | Log out | Server session is revoked and cookie cleared | Automated API |
+| AUTH-14 | Session | Exceed the idle timeout | Session is rejected and revoked | Automated API |
+| AUTH-15 | Session | Exceed absolute session expiry | Session is rejected | Automated API |
+| AUTH-16 | Password | Change password using the current password | Password changes and all sessions are revoked | Automated API |
+| AUTH-17 | Authorization | Customer requests an administrator route | Forbidden response is returned | Automated API |
+| AUTH-18 | Origin | Send a state-changing request from an untrusted origin | Request is rejected | Automated API |
+| ACC-01 | Accounts | Customer lists accounts | Only owned accounts are returned | Automated API |
+| ACC-02 | Accounts | Inspect returned account numbers | Only the final digits are shown | Automated API |
+| ACC-03 | Accounts | Customer opens an owned account | Account details are returned | Automated or manual |
+| ACC-04 | Accounts | Customer opens another customer's account | Not-found response is returned | Automated API |
+| ACC-05 | History | Open history for a new account | Empty paginated result is returned | Automated API |
+| ACC-06 | History | Request page size above the maximum | Validation error is returned | Automated API |
+| ACC-07 | History | Filter by minimum and maximum amount | Only matching entries are returned | Automated API |
+| ACC-08 | Statement | Export an owned account | CSV is returned | Automated API |
+| ACC-09 | Statement | Export another customer's account | Request is rejected | Automated API |
+| TR-01 | Transfer | Prepare a valid low-value internal transfer | Pending transfer is created | Automated API |
+| TR-02 | Transfer | Complete an authorized transfer | Source debit and destination credit commit together | Automated API |
+| TR-03 | Transfer | Replay the same idempotency key and payload | No second movement occurs | Automated API |
+| TR-04 | Transfer | Reuse an idempotency key with a different payload | Conflict is returned | Manual or add test |
+| TR-05 | Transfer | Use the same source and destination account | Validation fails | Manual or add test |
+| TR-06 | Transfer | Use a destination in a different currency | Transfer is rejected | Manual or add test |
+| TR-07 | Transfer | Use an inactive or frozen account | Transfer is rejected | Manual or add test |
+| TR-08 | Transfer | Transfer more than the available balance | Transfer is rejected | Manual or add test |
+| TR-09 | Transfer | Submit zero or negative amount | Schema validation fails | Automated schema |
+| TR-10 | Transfer | Submit more than two decimal places | Schema validation fails | Automated schema |
+| TR-11 | Transfer | Exceed the configured per-transfer limit | Transfer is rejected | Manual or add test |
+| TR-12 | Transfer | Exceed the daily limit | Transfer is rejected | Manual or add test |
+| TR-13 | Risk | Reach the individual verification threshold | Email verification is required | Automated API |
+| TR-14 | Risk | Cross the projected daily verification threshold | Email verification is required | Automated API |
+| TR-15 | Risk | Expire the challenge for a transfer marked as requiring verification | Direct confirmation remains blocked | Automated API |
+| TR-16 | Risk | Reissue a challenge for the same pending transfer | New challenge is issued and old challenge is invalidated | Automated API |
+| TR-17 | Risk | Replay a consumed challenge | Conflict is returned | Automated API |
+| TR-18 | Risk | Submit an incorrect challenge secret | Request is rejected and attempt count increases | Manual or add test |
+| TR-19 | Risk | Submit a challenge for another target | Request is rejected | Manual or add test |
+| BEN-01 | Beneficiary | Prepare a valid beneficiary addition | Challenge is created | Automated or manual |
+| BEN-02 | Beneficiary | Add the same beneficiary twice | Duplicate is rejected | Automated or manual |
+| BEN-03 | Beneficiary | Add own account as beneficiary | Request is rejected | Manual or add test |
+| BEN-04 | Beneficiary | Complete with matching Firebase identity and challenge | Beneficiary is created | Automated with patched token verifier |
+| BEN-05 | Beneficiary | Rename an owned beneficiary | Nickname is updated | Automated or manual |
+| BEN-06 | Beneficiary | Delete an owned beneficiary | Beneficiary is removed | Automated or manual |
+| BEN-07 | Beneficiary | Modify another customer's beneficiary | Request is rejected | Manual or add test |
+| ADM-01 | Administration | Customer requests pending registration list | Forbidden response is returned | Automated API |
+| ADM-02 | Administration | Administrator lists registrations | Pending customers are returned | Automated or manual |
+| ADM-03 | Administration | Approve an unverified customer | Approval is rejected | Automated API |
+| ADM-04 | Administration | Approve a verified customer | User is activated and account is created | Automated API |
+| ADM-05 | Administration | Reject a pending customer | Customer becomes rejected and cannot sign in | Automated API |
+| ADM-06 | Administration | Freeze an account | Account becomes frozen | Automated API |
+| ADM-07 | Administration | Unfreeze an account | Account becomes active | Automated API |
+| ADM-08 | Administration | Configure valid banking limits | Limits are persisted | Automated API |
+| ADM-09 | Administration | Set verification threshold above transfer limit | Validation error is returned | Automated API |
+| ADM-10 | Audit | Verify a valid audit chain | Verification reports valid | Automated API |
+| ADM-11 | Reconciliation | Reconcile seeded account balances | Account balances equal ledger sums | Automated API |
+| ADM-12 | Authorization | Customer requests an audit report | Forbidden response is returned | Automated API |
+| DB-01 | Database | Apply migrations to an empty PostgreSQL database | Migration reaches head | CI |
+| DB-02 | Database | Execute a completed transfer | Both ledger entries and both balances commit | Automated API |
+| DB-03 | Database | Cause an exception before transfer commit | Database transaction rolls back | Manual or add test |
+| DB-04 | Database | Attempt to update a ledger row directly | Append-only trigger rejects mutation | Manual or add test |
+| DB-05 | Database | Attempt to update an audit row directly | Append-only trigger rejects mutation | Manual or add test |
+| UI-01 | Frontend | Build primary React application | Vite build succeeds | CI |
+| UI-02 | PWA | Build retained PWA workspace | Vite build succeeds | CI |
+| UI-03 | Firebase | Complete a real email-link sign-in in a browser | Firebase returns a valid ID token | Manual |
+| UI-04 | Firebase | Confirm a transfer using the email link | FINN completes the bound transfer once | Manual |
+| UI-05 | Firebase | Confirm a beneficiary using the email link | FINN creates the bound beneficiary | Manual |
+
+## 6. Current automated test mapping
+
+- Authentication and cookie session tests: tests/test_api_auth.py and tests/test_api_sessions.py.
+- Account and history tests: tests/test_api_accounts.py.
+- Transfer and verification tests: tests/test_api_transfers.py.
+- Administrator tests: tests/test_api_admin.py.
+- Schema tests: tests/test_schemas.py.
+- Configuration tests: tests/test_config.py.
+- Risk policy tests: tests/test_risk.py.
+- Token helper tests: tests/test_security.py.
+- Audit digest tests: tests/test_audit.py.
+
+The matrix deliberately distinguishes test cases already represented in automated code from cases that still require a manual or additional automated check. Do not report all catalogue entries as automated unless their tests exist.
