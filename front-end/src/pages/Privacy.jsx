@@ -12,7 +12,7 @@ const Privacy = () => {
         <section>
           <h2 className="font-mono text-sm font-semibold text-[var(--text-primary)] mb-3 uppercase tracking-wider">1. Information We Collect</h2>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            CASHFLOW collects information you provide directly, including your email address, company name, and password when you create an account. We also collect financial documents you upload for analysis, such as bank statements, GST reports, and Excel sales sheets.
+            FINN collects information you provide directly, including your email address, company name, and password when you create an account. We also collect financial documents you upload for analysis, such as bank statements, GST reports, and Excel sales sheets.
           </p>
         </section>
 
