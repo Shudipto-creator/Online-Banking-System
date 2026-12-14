@@ -11,7 +11,7 @@
   "theme_color": "#090a09",
   "icons": [
     {
-      "src": "/icons/cashflow.svg",
+      "src": "/icons/finn.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
