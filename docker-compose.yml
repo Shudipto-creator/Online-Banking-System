@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: finn-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finn
+      POSTGRES_USER: finn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finn_dev_only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - finn_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finn -d finn"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  finn_postgres_data:
