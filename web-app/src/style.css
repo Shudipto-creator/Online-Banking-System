@@ -403,3 +403,7 @@ html[data-theme='light'] .notification-row{border-color:#e8e9e4}
 html[data-theme='light'] .notification-row-copy p{color:#626a63}
 html[data-theme='light'] .notification-row-copy small{color:#747a73}
 html[data-theme='light'] .notification-row-icon{border-color:#ead9cd;background:#fbf4ef;color:#a95d3d}
+
+.me-profile-editor{margin:12px 0 14px}
+.me-profile-editor .section-heading{display:flex;align-items:center;justify-content:space-between}
+.me-profile-editor .notification-close{width:31px;height:31px;flex:none}
