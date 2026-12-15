@@ -44,11 +44,15 @@ def verify_firebase_id_token(id_token: str) -> dict:
         except ValueError:
             options = {"projectId": settings.firebase_project_id}
             try:
-                # Use Application Default Credentials for every environment.
-                # ADC supports local gcloud user credentials, attached Google Cloud
-                # service identities, and external-account/WIF credential configs.
-                # Avoid loading service-account private keys directly in app code.
-                credential = credentials.ApplicationDefault()
+                # Preferred in hosted environments: the full service-account JSON
+                # is injected as a secret environment variable. Local development
+                # still uses Application Default Credentials when that value is empty.
+                service_account_json = getattr(settings, "firebase_service_account_json", "")
+                if service_account_json:
+                    import json
+                    credential = credentials.Certificate(json.loads(service_account_json))
+                else:
+                    credential = credentials.ApplicationDefault()
                 firebase_app = firebase_admin.initialize_app(credential, options, name="finn")
             except Exception as exc:
                 raise RuntimeError("Firebase Admin credentials are unavailable") from exc

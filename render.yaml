@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: finn-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://online-banking-sydtem.web.app,https://online-banking-sydtem.firebaseapp.com
+      - key: FRONTEND_URL
+        value: https://online-banking-sydtem.web.app
+      - key: FIREBASE_PROJECT_ID
+        value: online-banking-sydtem
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: CURRENCY
+        value: CNY
