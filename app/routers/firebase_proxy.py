@@ -99,7 +99,7 @@ def send_email_link(payload: EmailLinkSendRequest):
     email = str(payload.email).strip().lower()
     continue_url = _validate_continue_url(payload.continue_url)
     result = _call_firebase("sendOobCode", {
-        "requestType": "EMAIL_SIGN_IN",
+        "requestType": "EMAIL_SIGNIN",
         "email": email,
         "continueUrl": continue_url,
     })
