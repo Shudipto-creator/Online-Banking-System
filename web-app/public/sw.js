@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finn-preview-v3'
+const CACHE_NAME = 'finn-preview-v4'
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/finn.svg']
 
 self.addEventListener('install', (event) => {
