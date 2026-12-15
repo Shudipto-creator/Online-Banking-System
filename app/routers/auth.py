@@ -15,6 +15,17 @@ from app.services.audit import append_audit
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 
 
+def _session_cookie_options() -> dict:
+    production = get_settings().app_env.lower() == "production"
+    return {
+        "path": "/",
+        "httponly": True,
+        "secure": production,
+        # Hosted frontend (web.app) and API (onrender.com) are cross-site.
+        "samesite": "none" if production else "lax",
+    }
+
+
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     email = str(payload.email).strip().lower()
@@ -109,10 +120,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
         key="finn_session",
         value=raw_token,
         max_age=int(lifetime.total_seconds()),
-        httponly=True,
-        secure=get_settings().app_env.lower() == "production",
-        samesite="lax",
-        path="/",
+        **_session_cookie_options(),
     )
     return LoginOut(access_token=None, expires_in=int(lifetime.total_seconds()), user=user)
 
@@ -135,7 +143,7 @@ def logout(
                 entity_type="session", entity_id=current_session.id,
             )
             db.commit()
-    response.delete_cookie(key="finn_session", path="/", httponly=True, samesite="lax")
+    response.delete_cookie(key="finn_session", **_session_cookie_options())
     return None
 
 
@@ -158,7 +166,7 @@ def change_password(payload: ChangePasswordRequest, response: Response,
         session.revoked_at = now
     append_audit(db, actor_id=user.id, event_type="auth.password_changed", entity_type="user", entity_id=user.id)
     db.commit()
-    response.delete_cookie(key="finn_session", path="/", httponly=True, samesite="lax")
+    response.delete_cookie(key="finn_session", **_session_cookie_options())
     return None
 
 
