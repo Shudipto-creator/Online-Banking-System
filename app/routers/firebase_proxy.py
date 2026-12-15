@@ -24,6 +24,12 @@ FIREBASE_ERROR_MESSAGES = {
     "TOO_MANY_ATTEMPTS_TRY_LATER": "Too many attempts. Try again later.",
     "OPERATION_NOT_ALLOWED": "Email-link sign-in is not enabled in Firebase Authentication.",
     "UNAUTHORIZED_CONTINUE_URL": "This return URL is not authorized in Firebase Authentication.",
+    "INVALID_CONTINUE_URI": "The verification return URL is invalid.",
+    "CONFIGURATION_NOT_FOUND": "Firebase Authentication is not configured for email-link sign-in.",
+    "PROJECT_NOT_FOUND": "Firebase project was not found.",
+    "API_KEY_INVALID": "Firebase web API key is invalid.",
+    "PERMISSION_DENIED": "Firebase web API key is restricted and does not allow Identity Toolkit.",
+    "FORBIDDEN": "Firebase web API key is restricted and does not allow Identity Toolkit.",
 }
 
 
@@ -63,7 +69,7 @@ def _validate_continue_url(value: str) -> str:
 
 def _friendly_firebase_error(message: str) -> str:
     code = message.split(":", 1)[0].strip().upper()
-    return FIREBASE_ERROR_MESSAGES.get(code, "Firebase rejected the email-link request.")
+    return FIREBASE_ERROR_MESSAGES.get(code, f"Firebase rejected the email-link request ({code or 'UNKNOWN'}).")
 
 
 def _call_firebase(endpoint: str, payload: dict) -> dict:
