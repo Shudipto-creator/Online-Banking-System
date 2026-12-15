@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
     firebase_project_id: str = ""
     firebase_service_account_json: str = ""
-    firebase_web_api_key: str = ""
+    # Public Firebase web API key (safe to ship; overridable via env).
+    firebase_web_api_key: str = "AIzaSyCHwbIPP34hM8HE5eUwZGCBqlYuRfRkMBI"
     session_idle_timeout_minutes: int = 10
     session_absolute_timeout_hours: int = 8
     login_max_failed_attempts: int = 5
