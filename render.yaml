@@ -16,6 +16,8 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: CORS_ORIGINS
         value: https://online-banking-sydtem.web.app,https://online-banking-sydtem.firebaseapp.com
       - key: FRONTEND_URL

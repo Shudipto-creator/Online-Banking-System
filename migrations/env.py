@@ -1,6 +1,8 @@
 """Alembic environment configured from FINN settings and SQLAlchemy metadata."""
 
 from logging.config import fileConfig
+import os
+
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 from app.config import get_settings
@@ -10,12 +12,15 @@ import app.models  # noqa: F401
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# Alembic needs a direct (non-pooled) Neon connection for DDL and session state.
+# Application traffic keeps using DATABASE_URL (pooled) through app.database.
+migration_url = os.getenv("DATABASE_URL_UNPOOLED") or get_settings().database_url
+config.set_main_option("sqlalchemy.url", migration_url)
 target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    context.configure(url=get_settings().database_url, target_metadata=target_metadata,
+    context.configure(url=migration_url, target_metadata=target_metadata,
                       literal_binds=True, dialect_opts={"paramstyle": "named"},
                       compare_type=True, compare_server_default=True)
     with context.begin_transaction():

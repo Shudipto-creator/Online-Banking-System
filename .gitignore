@@ -20,6 +20,7 @@ firebase-service-account*.json
 google-services.json
 .firebase/
 firebase-debug*.log
+.neon
 *.pem
 *.key
 data/
@@ -43,3 +44,4 @@ Thumbs.db
 db/backup/*.dump
 db/backup/*.sql
 !db/backup/README.md
+.neon
