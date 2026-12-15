@@ -31,7 +31,7 @@ jobs:
       - name: Build unified app
         run: npm run build
         env:
-          VITE_API_BASE_URL: https://finn-api.onrender.com
+          VITE_API_BASE_URL: https://finn-online-banking-api.onrender.com
           VITE_FINN_FRONTEND_URL: https://online-banking-sydtem.web.app
           VITE_FIREBASE_API_KEY: AIzaSyCHwbIPP34hM8HE5eUwZGCBqlYuRfRkMBI
           VITE_FIREBASE_AUTH_DOMAIN: online-banking-sydtem.firebaseapp.com

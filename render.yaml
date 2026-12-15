@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: finn-api
+    name: finn-online-banking-api
     runtime: docker
     plan: free
     region: singapore
