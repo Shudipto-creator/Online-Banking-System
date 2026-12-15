@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
+import { sendEmailLink } from '../firebase.js'
 
 export default function AuthPage() {
   const { signIn, signUp } = useAuth()
@@ -20,7 +21,6 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false)
   const creating = mode === 'register'
   const recovering = mode === 'recovery'
-  const verificationPortal = import.meta.env.VITE_FINN_FRONTEND_URL || 'http://localhost:5173'
 
   async function submit(event) {
     event.preventDefault()
@@ -32,11 +32,21 @@ export default function AuthPage() {
         setMode('login')
         setNotice(t('Self service password recovery is not enabled in this PWA. Contact the FINN administrator to reset your password.'))
       } else if (creating) {
-        await signUp({ email, password, name })
+        const normalizedEmail = email.trim().toLowerCase()
+        await signUp({ email: normalizedEmail, password, name })
         setMode('login')
         setPassword('')
         setVerificationNeeded(true)
-        setNotice(t('Registration received. Verify your email, then wait for administrator approval before signing in.'))
+        let linkSent = false
+        try {
+          await sendEmailLink(normalizedEmail, `${window.location.origin}/verify-email`)
+          linkSent = true
+        } catch {
+          // Firebase may be unconfigured; the verification page can resend later.
+        }
+        setNotice(linkSent
+          ? t('Registration received. A Firebase sign-in link was sent. Verify your email, then wait for administrator approval.')
+          : t('Registration received. Open email verification to request a link, then wait for administrator approval.'))
       } else {
         await signIn(email, password)
       }
@@ -69,7 +79,7 @@ export default function AuthPage() {
         {notice && <p className="auth-success" role="status">{notice}</p>}
         <button className="auth-submit" type="submit" disabled={busy}>{t(busy ? (creating ? 'Creating account…' : 'Signing in…') : recovering ? 'Back to sign in' : creating ? 'Create account' : 'Sign in')}</button>
       </form>
-      {verificationNeeded && <p className="auth-switch"><a href={`${verificationPortal}/verify-email?email=${encodeURIComponent(email.trim())}`}>{t('Continue to email verification')}</a></p>}
+      {verificationNeeded && <p className="auth-switch"><a href={`/verify-email?email=${encodeURIComponent(email.trim())}`}>{t('Continue to email verification')}</a></p>}
       {mode === 'login' && <p className="auth-switch"><button onClick={() => { setMode('recovery'); setRecoveryStep('request'); setError(''); setNotice(''); setVerificationNeeded(false) }}>{t('Forgot password?')}</button></p>}
       {!recovering && <p className="auth-switch">{t(creating ? 'Already have an account?' : 'New to FINN?')} <button onClick={() => { setMode(creating ? 'login' : 'register'); setError(''); setNotice(''); setVerificationNeeded(false) }}>{t(creating ? 'Sign in' : 'Create account')}</button></p>}
     </section>

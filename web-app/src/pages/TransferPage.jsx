@@ -29,7 +29,6 @@ export default function TransferPage({ onBack, onNotice }) {
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey)
 
   const source = accounts.find((account) => account.id === sourceId) || accounts[0]
-  const frontendUrl = import.meta.env.VITE_FINN_FRONTEND_URL || 'http://localhost:5173'
 
   async function submit(event) {
     event.preventDefault()
@@ -61,7 +60,7 @@ export default function TransferPage({ onBack, onNotice }) {
         if (!prepared.challenge_id || !prepared.challenge_token) {
           throw new Error(t('The server requested verification but did not return a valid challenge.'))
         }
-        const url = new URL('/verify-operation', frontendUrl)
+        const url = new URL('/verify-operation', window.location.origin)
         url.searchParams.set('type', 'transfer')
         url.searchParams.set('transfer_id', prepared.transfer_id)
         url.searchParams.set('challenge_id', prepared.challenge_id)

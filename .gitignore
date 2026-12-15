@@ -16,6 +16,10 @@ htmlcov/
 !.env.example
 service-account*.json
 firebase-service-account*.json
+*adminsdk*.json
+google-services.json
+.firebase/
+firebase-debug*.log
 *.pem
 *.key
 data/

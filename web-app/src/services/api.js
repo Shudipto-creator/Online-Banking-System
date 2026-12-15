@@ -86,6 +86,8 @@ export const requestPasswordRecovery = (email) =>
   request('/api/auth/password-recovery/request', { email })
 export const completePasswordRecovery = ({ email, challenge_id, code, new_password }) =>
   request('/api/auth/password-recovery/complete', { email, challenge_id, code, new_password })
+export const verifyEmail = (firebaseIdToken) =>
+  request('/api/auth/verify-email', { firebase_id_token: firebaseIdToken })
 // Read only assistant API. The request contains no transfer, approval or tool action fields.
 export const getAssistantStatus = (token) =>
   bankingRequest('/api/assistant/status', {}, token)
@@ -281,6 +283,12 @@ async function bankingRequest(path, options = {}, token = null) {
   }
   return data
 }
+
+export const completeOperationVerification = (payload) =>
+  request('/api/verification/complete', payload)
+
+export const adminRequest = (path, token, options = {}) =>
+  bankingRequest(`/api/admin${path}`, options, token)
 
 export const getCurrentUser = () => bankingRequest('/api/auth/me')
 export const logout = () => bankingRequest('/api/auth/logout', { method: 'POST' })

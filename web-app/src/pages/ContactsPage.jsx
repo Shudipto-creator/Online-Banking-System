@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, Plus, Trash2, Users } from 'lucide-react'
+import { Loader2, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
-import { deleteBeneficiary, getBeneficiaries, prepareBeneficiary } from '../services/api.js'
+import { deleteBeneficiary, getBeneficiaries, prepareBeneficiary, updateBeneficiary } from '../services/api.js'
 
-export default function ContactsPage() {
+export default function ContactsPage({ onNotice }) {
   const { token, user } = useAuth()
   const { t } = useLanguage()
   const [beneficiaries, setBeneficiaries] = useState([])
@@ -16,7 +16,8 @@ export default function ContactsPage() {
   const [workingId, setWorkingId] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const frontendUrl = import.meta.env.VITE_FINN_FRONTEND_URL || 'http://localhost:5173'
+  const [renamingId, setRenamingId] = useState('')
+  const [renameValue, setRenameValue] = useState('')
 
   const loadBeneficiaries = useCallback(async () => {
     setError('')
@@ -69,7 +70,7 @@ export default function ContactsPage() {
       if (!challenge.challenge_id || !challenge.challenge_token || !challenge.target_id) {
         throw new Error(t('The server did not return a valid verification challenge.'))
       }
-      const url = new URL('/verify-operation', frontendUrl)
+      const url = new URL('/verify-operation', window.location.origin)
       url.searchParams.set('type', 'beneficiary')
       url.searchParams.set('target_id', challenge.target_id)
       url.searchParams.set('challenge_id', challenge.challenge_id)
@@ -98,6 +99,35 @@ export default function ContactsPage() {
       setNotice(t('Beneficiary removed.'))
     } catch (removeError) {
       setError(removeError.message || t('Could not remove this beneficiary.'))
+    } finally {
+      setWorkingId('')
+    }
+  }
+
+  function startRename(beneficiary) {
+    setRenamingId(beneficiary.id)
+    setRenameValue(beneficiary.nickname || '')
+    setError('')
+    setNotice('')
+  }
+
+  async function saveRename(beneficiary) {
+    const nickname = renameValue.trim()
+    if (!nickname) {
+      setError(t('Enter a nickname.'))
+      return
+    }
+    setWorkingId(beneficiary.id)
+    setError('')
+    setNotice('')
+    try {
+      const updated = await updateBeneficiary(beneficiary.id, { nickname }, token)
+      setBeneficiaries((current) => current.map((item) => item.id === beneficiary.id ? { ...item, ...updated } : item))
+      setRenamingId('')
+      setNotice(t('Beneficiary renamed.'))
+      if (onNotice) onNotice(t('Beneficiary renamed.'))
+    } catch (renameError) {
+      setError(renameError.message || t('Could not rename this beneficiary.'))
     } finally {
       setWorkingId('')
     }
@@ -155,10 +185,28 @@ export default function ContactsPage() {
         {loading ? <div className="contacts-empty-inline"><Loader2 className="spin" size={18}/><span>{t('Loading beneficiaries…')}</span></div>
           : beneficiaries.length ? <div className="saved-contact-list">{beneficiaries.map((beneficiary) => <article className="saved-contact-row" key={beneficiary.id}>
             <span className="saved-contact-avatar">{(beneficiary.nickname || 'B').slice(0, 1).toUpperCase()}</span>
-            <div className="saved-contact-copy"><b>{beneficiary.nickname}</b><small>{t('FINN account')} {beneficiary.account_number}</small></div>
-            <button className="contact-remove-button" type="button" disabled={workingId === beneficiary.id}
+            <div className="saved-contact-copy">
+              {renamingId === beneficiary.id ? (
+                <input className="contact-rename-input" value={renameValue} maxLength={80} autoFocus
+                  onChange={(event) => setRenameValue(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Enter') saveRename(beneficiary); if (event.key === 'Escape') setRenamingId('') }} />
+              ) : <b>{beneficiary.nickname}</b>}
+              <small>{t('FINN account')} {beneficiary.account_number}</small>
+            </div>
+            {renamingId === beneficiary.id ? (
+              <button className="contact-remove-button" type="button" disabled={workingId === beneficiary.id}
+                onClick={() => saveRename(beneficiary)} aria-label={t('Save nickname')} title={t('Save nickname')}>
+                {workingId === beneficiary.id ? <Loader2 className="spin" size={16}/> : <Pencil size={16}/>}
+              </button>
+            ) : (
+              <button className="contact-remove-button" type="button" disabled={workingId === beneficiary.id}
+                onClick={() => startRename(beneficiary)} aria-label={t('Rename beneficiary')} title={t('Rename beneficiary')}>
+                <Pencil size={16}/>
+              </button>
+            )}
+            <button className="contact-remove-button" type="button" disabled={workingId === beneficiary.id || renamingId === beneficiary.id}
               onClick={() => removeBeneficiary(beneficiary)} aria-label={t('Remove beneficiary')}>
-              {workingId === beneficiary.id ? <Loader2 className="spin" size={16}/> : <Trash2 size={16}/>}
+              <Trash2 size={16}/>
             </button>
           </article>)}</div>
           : <div className="contacts-empty-inline"><Users size={18}/><span>{t('No beneficiaries yet. Add another active FINN account to get started.')}</span></div>}
