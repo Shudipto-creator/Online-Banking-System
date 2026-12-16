@@ -100,6 +100,7 @@ export default function DepositsPage({ onBack, onNotice }) {
       setAmount('')
       setIdempotencyKey(createIdempotencyKey())
       setDepositsLoading(false)
+      refreshDemoBankData()
       if (onNotice) onNotice(t('Deposit initiated. Waiting for external bank settlement.'))
       await loadDeposits()
     } catch (submitError) {

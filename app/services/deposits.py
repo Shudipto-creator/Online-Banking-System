@@ -12,7 +12,7 @@ from app.models import Account, Deposit, LedgerEntry, Notification, utcnow
 from app.services.audit import append_audit
 
 
-def settle_deposit(deposit_id: str, delay_seconds: float = 2.0) -> None:
+def settle_deposit(deposit_id: str, delay_seconds: float = 5.0) -> None:
     if delay_seconds > 0:
         time.sleep(delay_seconds)
     settle_deposit_now(deposit_id)
