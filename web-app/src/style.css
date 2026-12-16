@@ -503,3 +503,43 @@ html[data-theme='light'] .deposit-bank-input{background:#fff;border-color:#daddd
 html[data-theme='light'] .deposit-bank-input input{color:#252822}
 html[data-theme='light'] .pending-deposit-banner{background:#fff8e8;border-color:#d9bd77;color:#7a5a12}
 @media(max-width:680px){.deposit-summary-grid{grid-template-columns:1fr}.deposit-row{align-items:flex-start}}
+
+/* QR code transfer: scan-to-pay and my-QR modals */
+.banking-field{display:flex;flex-direction:column;gap:7px;color:#d9d8d2;font-size:11px;font-weight:600}
+.banking-input-row{display:flex;gap:8px;align-items:stretch}
+.banking-input-row input{flex:1;min-width:0}
+.qr-inline-button{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:43px;padding:0 12px;border:1px solid #3a3c36;border-radius:8px;background:#1a1b18;color:#e6e5e0;font:600 11px 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer}
+.qr-inline-button:hover,.qr-secondary-button:hover{border-color:#cf6845;color:#fff}
+.banking-field-hint{color:#8fc79c;font-size:10px;font-weight:500}
+.transfer-qr-row{display:flex;justify-content:flex-start;margin-top:-4px}
+.qr-secondary-button{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid #2c2e2a;border-radius:8px;background:#111210;color:#c9c8c2;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.qr-modal{display:flex;flex-direction:column;gap:11px;width:min(100%,420px)}
+.qr-modal .recipient-modal-heading{margin-bottom:2px}
+.qr-account-select{margin-bottom:2px;appearance:auto}
+.qr-pay-card{display:grid;place-items:center;min-height:250px;padding:16px;border:1px solid #2b2d28;border-radius:12px;background:#f6f6f2}
+.qr-pay-image{display:block;width:min(230px,100%);height:auto;border-radius:8px;background:#fff}
+.qr-pay-placeholder{display:flex;flex-direction:column;align-items:center;gap:8px;color:#5b5f58;font-size:11px;text-align:center}
+.qr-pay-error{color:#b4483a}
+.qr-account-box{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #2b2d28;border-radius:9px;background:#191a17}
+.qr-account-box code{overflow-wrap:anywhere;color:#f0efea;font:600 12px 'DM Sans',sans-serif;letter-spacing:.4px}
+.qr-copy-button{flex:0 0 auto;display:grid;place-items:center;width:32px;height:32px;border:1px solid #343630;border-radius:8px;background:#111210;color:#d0cfc8;cursor:pointer}
+.qr-copy-button:hover{border-color:#cf6845;color:#fff}
+.qr-scanner-stage{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;border:1px solid #2b2d28;border-radius:12px;background:#050505}
+.qr-scanner-video{width:100%;height:100%;object-fit:cover;display:block}
+.qr-scanner-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:18px;text-align:center;color:#c9c8c2;background:#0d0e0c;font-size:11px;line-height:1.5}
+.qr-scanner-error{color:#f0a99f}
+.qr-scanner-frame{position:absolute;left:50%;top:50%;width:min(62%,220px);aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #ff6433;border-radius:14px;box-shadow:0 0 0 999px #0007;pointer-events:none}
+.qr-scanner-canvas{display:none}
+.qr-upload-button{width:100%;margin-top:0;cursor:pointer;position:relative}
+.qr-upload-button input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+html[data-theme='light'] .banking-field{color:#626a63}
+html[data-theme='light'] .qr-inline-button,html[data-theme='light'] .qr-secondary-button{background:#f5f5f2;border-color:#d5d8d2;color:#30332f}
+html[data-theme='light'] .banking-field-hint{color:#3e704a}
+html[data-theme='light'] .qr-account-box{border-color:#dddfda;background:#edeeea}
+html[data-theme='light'] .qr-account-box code{color:#30332f}
+html[data-theme='light'] .qr-copy-button{background:#f5f5f2;border-color:#d5d8d2;color:#30332f}
+html[data-theme='light'] .qr-scanner-stage{border-color:#d5d8d2;background:#e8e8e4}
+html[data-theme='light'] .qr-scanner-overlay{background:#f5f5f2;color:#4d534c}
+html[data-theme='light'] .qr-scanner-error{color:#b4483a}
+html[data-theme='light'] .qr-pay-card{border-color:#dddfda;background:#fff}
+@media(max-width:480px){.banking-input-row{flex-wrap:wrap}.qr-inline-button{height:40px}.banking-input-row input{height:43px}}

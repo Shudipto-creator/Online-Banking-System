@@ -300,6 +300,8 @@ export const logout = () => bankingRequest('/api/auth/logout', { method: 'POST' 
 export const getAccounts = (token) => bankingRequest('/api/accounts', {}, token)
 export const getAccountTransactions = (accountId, token, page = 1, pageSize = 50) =>
   bankingRequest(`/api/accounts/${encodeURIComponent(accountId)}/transactions?page=${page}&page_size=${pageSize}`, {}, token)
+export const getAccountPaymentQr = (accountId, token) =>
+  bankingRequest(`/api/accounts/${encodeURIComponent(accountId)}/payment-qr`, {}, token)
 export const prepareTransfer = (payload, token) =>
   bankingRequest('/api/transfers/prepare', { method: 'POST', body: payload }, token)
 export const confirmTransfer = (transferId, payload = {}, token) =>

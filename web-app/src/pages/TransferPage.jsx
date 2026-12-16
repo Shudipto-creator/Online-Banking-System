@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ArrowLeftRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, CheckCircle2, Loader2, QrCode, ScanLine, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { accountRows, formatMoney, useDemoBankData } from '../services/useDemoBankData.js'
 import { confirmTransfer, prepareTransfer } from '../services/api.js'
 import { refreshDemoBankData } from '../services/useDemoBankData.js'
+import { parsePaymentPayload } from '../services/qr.js'
+import QrScannerModal from '../components/QrScannerModal.jsx'
+import MyQrModal from '../components/MyQrModal.jsx'
 
 function createIdempotencyKey() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
@@ -26,9 +29,25 @@ export default function TransferPage({ onBack, onNotice }) {
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
   const [receipt, setReceipt] = useState(null)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [myQrOpen, setMyQrOpen] = useState(false)
+  const [scanHint, setScanHint] = useState('')
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey)
 
   const source = accounts.find((account) => account.id === sourceId) || accounts[0]
+
+  function handleScanResult(rawValue) {
+    setScannerOpen(false)
+    const parsed = parsePaymentPayload(rawValue)
+    if (!parsed) {
+      setFormError(t('This QR code is not a valid FINN payment code.'))
+      return
+    }
+    setDestinationNumber(parsed.accountNumber)
+    setScanHint(`${t('Scanned FINN account')} ••••${parsed.accountNumber.slice(-4)}`)
+    setFormError('')
+    if (onNotice) onNotice(t('QR code scanned — review the destination and amount before transferring.'))
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -76,6 +95,7 @@ export default function TransferPage({ onBack, onNotice }) {
       setReceipt(completed)
       setAmount('')
       setDestinationNumber('')
+      setScanHint('')
       setDescription('')
       setIdempotencyKey(createIdempotencyKey())
       refreshDemoBankData()
@@ -113,9 +133,24 @@ export default function TransferPage({ onBack, onNotice }) {
             </option>)}
           </select>
         </label>
-        <label>{t('Destination account number')}
-          <input value={destinationNumber} onChange={(event) => setDestinationNumber(event.target.value)} required minLength={6} maxLength={24} autoComplete="off" placeholder={t('Enter another FINN account number')}/>
-        </label>
+        <div className="banking-field">
+          <label htmlFor="transfer-destination">{t('Destination account number')}</label>
+          <div className="banking-input-row">
+            <input id="transfer-destination" value={destinationNumber}
+              onChange={(event) => { setDestinationNumber(event.target.value); setScanHint('') }}
+              required minLength={6} maxLength={24} autoComplete="off" inputMode="numeric"
+              placeholder={t('Enter another FINN account number')}/>
+            <button type="button" className="qr-inline-button" onClick={() => setScannerOpen(true)}>
+              <ScanLine size={16}/><span>{t('Scan QR')}</span>
+            </button>
+          </div>
+          {scanHint && <small className="banking-field-hint">{scanHint}</small>}
+        </div>
+        <div className="transfer-qr-row">
+          <button type="button" className="qr-secondary-button" onClick={() => setMyQrOpen(true)}>
+            <QrCode size={15}/><span>{t('My QR code')}</span>
+          </button>
+        </div>
         <label>{t('Amount')} ({source?.currency || 'CNY'})
           <input type="number" inputMode="decimal" min="0.01" step="0.01" max={source?.balance ?? undefined} value={amount} onChange={(event) => setAmount(event.target.value)} required placeholder="0.00"/>
         </label>
@@ -130,5 +165,7 @@ export default function TransferPage({ onBack, onNotice }) {
       </form> : <div className="contacts-empty-inline">{t('No active account is available for transfers.')}</div>}
     </section>
     <p className="banking-disclaimer">{t('FINN is an academic prototype. This function transfers synthetic balances between FINN accounts and does not move real money through a bank.')}</p>
+    {scannerOpen && <QrScannerModal onClose={() => setScannerOpen(false)} onResult={handleScanResult} />}
+    {myQrOpen && <MyQrModal accounts={accounts} token={token} initialAccountId={source?.id} onClose={() => setMyQrOpen(false)} />}
   </section>
 }

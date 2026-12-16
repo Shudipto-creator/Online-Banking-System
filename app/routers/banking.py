@@ -114,6 +114,25 @@ def account_detail(account_id: str, user: User = Depends(get_current_user), db: 
             "status": account.status, "daily_limit": account.daily_limit}
 
 
+@router.get("/accounts/{account_id}/payment-qr")
+def account_payment_qr(account_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Return the owner-only payment QR payload for one of their accounts.
+
+    The full account number is still never sent in list/detail responses; the
+    owner explicitly opts in to share it by displaying this QR code.
+    """
+    account = _owned_account(db, user, account_id)
+    if account.status != "active":
+        raise HTTPException(status_code=409, detail="Only active accounts can receive transfers")
+    return {
+        "account_id": account.id,
+        "account_number": account.account_number,
+        "account_type": account.account_type,
+        "currency": account.currency,
+        "payload": f"finn://pay?account={account.account_number}",
+    }
+
+
 @router.get("/accounts/{account_id}/transactions")
 def transaction_history(
     account_id: str,
