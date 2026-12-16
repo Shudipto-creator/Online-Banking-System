@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     login_max_failed_attempts: int = 5
     login_lockout_minutes: int = 15
     operation_challenge_ttl_seconds: int = 180
+    password_reset_ttl_minutes: int = 15
     operation_challenge_max_attempts: int = 3
     seed_admin_email: str = "admin@example.com"
     seed_alice_email: str = "alice@example.com"

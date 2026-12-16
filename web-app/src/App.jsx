@@ -16,6 +16,7 @@ import CfoChatPage from './pages/CfoChatPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import VerifyEmailPage from './pages/VerifyEmailPage.jsx'
 import VerifyOperationPage from './pages/VerifyOperationPage.jsx'
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 import { useLanguage } from './context/LanguageContext.jsx'
@@ -74,6 +75,7 @@ export default function App() {
   const pathname = window.location.pathname.replace(/\/$/, '') || '/'
   if (pathname === '/verify-email') return <VerifyEmailPage onDone={returnToApp} />
   if (pathname === '/verify-operation') return <VerifyOperationPage onDone={returnToApp} />
+  if (pathname === '/reset-password') return <ResetPasswordPage />
   if (authLoading) return <main className="auth-screen"><div className="auth-loading"><span className="brand-mark">F</span><b>FINN</b><p>Checking your secure session…</p></div></main>
   if (!isAuthenticated) return <AuthPage />
   return <main className={`app-shell ${active === 'cfo-ai' ? 'chat-mode' : ''}`}>

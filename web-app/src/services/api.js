@@ -84,8 +84,13 @@ export const login = (email, password) => request('/api/auth/login', { email, pa
 export const register = ({ name, full_name, ...userData }) => request('/api/auth/register', { ...userData, full_name: full_name || name })
 export const requestPasswordRecovery = (email) =>
   request('/api/auth/password-recovery/request', { email })
-export const completePasswordRecovery = ({ email, challenge_id, code, new_password }) =>
-  request('/api/auth/password-recovery/complete', { email, challenge_id, code, new_password })
+export const completePasswordRecovery = ({ challenge_id, challenge_token, firebase_id_token, new_password }) =>
+  request('/api/auth/password-recovery/complete', {
+    challenge_id,
+    challenge_token,
+    firebase_id_token,
+    new_password,
+  })
 export const verifyEmail = (firebaseIdToken) =>
   request('/api/auth/verify-email', { firebase_id_token: firebaseIdToken })
 // Read only assistant API. The request contains no transfer, approval or tool action fields.
