@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { Loader2, Pencil, Plus, ScanLine, Trash2, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { deleteBeneficiary, getBeneficiaries, prepareBeneficiary, updateBeneficiary } from '../services/api.js'
+import { parsePaymentPayload } from '../services/qr.js'
+import QrScannerModal from '../components/QrScannerModal.jsx'
 
 export default function ContactsPage({ onNotice }) {
   const { token, user } = useAuth()
@@ -18,6 +20,19 @@ export default function ContactsPage({ onNotice }) {
   const [notice, setNotice] = useState('')
   const [renamingId, setRenamingId] = useState('')
   const [renameValue, setRenameValue] = useState('')
+  const [scannerOpen, setScannerOpen] = useState(false)
+
+  function handleScanResult(rawValue) {
+    setScannerOpen(false)
+    const parsed = parsePaymentPayload(rawValue)
+    if (!parsed) {
+      setError(t('This QR code is not a valid FINN payment code.'))
+      return
+    }
+    setAccountNumber(parsed.accountNumber)
+    setError('')
+    setNotice(t('QR code scanned — account number filled.'))
+  }
 
   const loadBeneficiaries = useCallback(async () => {
     setError('')
@@ -154,10 +169,16 @@ export default function ContactsPage({ onNotice }) {
           </div>
           <form className="recipient-modal-form" onSubmit={submitBeneficiary}>
             <label className="recipient-id-label" htmlFor="beneficiary-account-number">{t('Destination FINN account number')}</label>
-            <input id="beneficiary-account-number" className="recipient-id-input" value={accountNumber}
-              onChange={(event) => setAccountNumber(event.target.value)} placeholder={t('Enter full account number')}
-              required minLength={6} maxLength={24} autoComplete="off" autoCapitalize="none" autoCorrect="off"
-              spellCheck="false" disabled={preparing}/>
+            <div className="recipient-id-row">
+              <input id="beneficiary-account-number" className="recipient-id-input" value={accountNumber}
+                onChange={(event) => setAccountNumber(event.target.value)} placeholder={t('Enter full account number')}
+                required minLength={6} maxLength={24} autoComplete="off" autoCapitalize="none" autoCorrect="off"
+                spellCheck="false" disabled={preparing}/>
+              <button type="button" className="qr-inline-button" onClick={() => { setError(''); setScannerOpen(true) }}
+                disabled={preparing}>
+                <ScanLine size={16}/><span>{t('Scan QR')}</span>
+              </button>
+            </div>
             <label className="recipient-id-label" htmlFor="beneficiary-nickname">{t('Recipient nickname')}</label>
             <input id="beneficiary-nickname" className="recipient-id-input" value={nickname}
               onChange={(event) => setNickname(event.target.value)} placeholder={t('For example, Family or Rent')}
@@ -213,5 +234,6 @@ export default function ContactsPage({ onNotice }) {
       </section>
       <p className="contacts-transfer-note">{t('Adding a beneficiary requires email confirmation. Transfers remain internal to the FINN academic prototype.')}</p>
     </section>
+    {scannerOpen && <QrScannerModal onClose={() => setScannerOpen(false)} onResult={handleScanResult} />}
   </>
 }

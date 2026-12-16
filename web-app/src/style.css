@@ -543,3 +543,7 @@ html[data-theme='light'] .qr-scanner-overlay{background:#f5f5f2;color:#4d534c}
 html[data-theme='light'] .qr-scanner-error{color:#b4483a}
 html[data-theme='light'] .qr-pay-card{border-color:#dddfda;background:#fff}
 @media(max-width:480px){.banking-input-row{flex-wrap:wrap}.qr-inline-button{height:40px}.banking-input-row input{height:43px}}
+.recipient-id-row{display:flex;gap:8px;align-items:stretch}
+.recipient-id-row .recipient-id-input{flex:1;min-width:0}
+.recipient-id-row .qr-inline-button{height:auto;min-height:46px}
+html[data-theme='light'] .recipient-id-row .qr-inline-button{background:#edeeea;border-color:#dddfda;color:#30332f}
