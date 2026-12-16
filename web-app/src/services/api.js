@@ -304,6 +304,11 @@ export const prepareTransfer = (payload, token) =>
   bankingRequest('/api/transfers/prepare', { method: 'POST', body: payload }, token)
 export const confirmTransfer = (transferId, payload = {}, token) =>
   bankingRequest(`/api/transfers/${encodeURIComponent(transferId)}/confirm`, { method: 'POST', body: payload }, token)
+export const getDeposits = (token) => bankingRequest('/api/deposits', {}, token)
+export const getDeposit = (depositId, token) =>
+  bankingRequest(`/api/deposits/${encodeURIComponent(depositId)}`, {}, token)
+export const createDeposit = (payload, token) =>
+  bankingRequest('/api/deposits', { method: 'POST', body: payload }, token)
 export const getBeneficiaries = (token) => bankingRequest('/api/beneficiaries', {}, token)
 export const prepareBeneficiary = (payload, token) =>
   bankingRequest('/api/beneficiaries/prepare', { method: 'POST', body: payload }, token)
@@ -348,7 +353,8 @@ export async function getDemoBankData(token, count = 10) {
     accountNumber: account.account_number,
     accountType: account.account_type,
     balance: account.balance,
-    availableBalance: account.balance,
+    availableBalance: account.available_balance ?? account.balance,
+    pendingDeposits: account.pending_deposits ?? 0,
     currency: account.currency,
     status: account.status,
     dailyLimit: account.daily_limit,

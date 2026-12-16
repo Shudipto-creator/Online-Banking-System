@@ -69,6 +69,29 @@ class Beneficiary(Base):
     __table_args__ = (UniqueConstraint("owner_id", "destination_account_id", name="uq_beneficiary_owner_account"),)
 
 
+class Deposit(Base):
+    __tablename__ = "deposits"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_deposits_positive_amount"),
+        CheckConstraint("status IN ('pending', 'completed', 'failed')", name="ck_deposits_status"),
+        Index("ix_deposits_user_created", "user_id", "created_at"),
+        Index("ix_deposits_account_created", "account_id", "created_at"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    reference: Mapped[str] = mapped_column(String(32), unique=True, index=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), index=True, nullable=False)
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"), index=True, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    external_bank: Mapped[str] = mapped_column(String(120), default="External bank", nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    simulate_failure: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    failure_reason: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Transfer(Base):
     __tablename__ = "transfers"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
@@ -102,7 +125,7 @@ class LedgerEntry(Base):
     memo: Mapped[str] = mapped_column(String(120), default="", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     __table_args__ = (CheckConstraint("amount <> 0", name="ck_ledger_nonzero_amount"),
-        CheckConstraint("entry_type IN ('opening', 'transfer', 'adjustment')", name="ck_ledger_entry_type"),)
+        CheckConstraint("entry_type IN ('opening', 'transfer', 'adjustment', 'deposit')", name="ck_ledger_entry_type"),)
 
 
 class ApiSession(Base):

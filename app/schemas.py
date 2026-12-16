@@ -68,6 +68,35 @@ class TransferPrepareRequest(BaseModel):
         return amount.quantize(Decimal("0.01"))
 
 
+class DepositCreateRequest(BaseModel):
+    account_id: str = Field(min_length=36, max_length=36)
+    amount: Decimal
+    external_bank: str = Field(default="Demo External Bank", min_length=2, max_length=120)
+    idempotency_key: str = Field(min_length=16, max_length=80)
+    simulate_failure: bool = False
+
+    @field_validator("amount")
+    @classmethod
+    def valid_deposit_amount(cls, value: Decimal) -> Decimal:
+        try:
+            amount = Decimal(value)
+        except (InvalidOperation, TypeError) as exc:
+            raise ValueError("Invalid deposit amount") from exc
+        if not amount.is_finite() or amount <= 0:
+            raise ValueError("Deposit amount must be positive")
+        if amount.as_tuple().exponent < -2:
+            raise ValueError("Deposit amount cannot have more than two decimal places")
+        return amount.quantize(Decimal("0.01"))
+
+    @field_validator("external_bank")
+    @classmethod
+    def valid_external_bank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("External bank name is required")
+        return cleaned
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=72)
     new_password: str = Field(min_length=10, max_length=72)

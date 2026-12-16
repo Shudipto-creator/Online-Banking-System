@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Account, ApiSession, Beneficiary, LedgerEntry, Notification, OperationChallenge, Transfer, User, utcnow
+from app.models import Account, ApiSession, Beneficiary, Deposit, LedgerEntry, Notification, OperationChallenge, Transfer, User, utcnow
 from app.schemas import (
     BeneficiaryConfirmRequest, BeneficiaryPrepareRequest, BeneficiaryUpdateRequest,
     TransferConfirmRequest, TransferPrepareRequest,
@@ -81,9 +81,22 @@ def _verify_challenge(db: Session, user: User, *, challenge_id: str, raw_token: 
 @router.get("/accounts")
 def list_accounts(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     accounts = AccountRepository(db).list_for_owner(user.id)
+    ids = [account.id for account in accounts]
+    pending_by_account = {}
+    if ids:
+        pending_by_account = {
+            account_id: total
+            for account_id, total in db.execute(
+                select(Deposit.account_id, func.coalesce(func.sum(Deposit.amount), 0))
+                .where(Deposit.account_id.in_(ids), Deposit.status == "pending")
+                .group_by(Deposit.account_id)
+            ).all()
+        }
     return {"items": [
         {"id": a.id, "account_number": f"••••{a.account_number[-4:]}", "account_type": a.account_type,
-         "currency": a.currency, "balance": a.balance, "status": a.status, "daily_limit": a.daily_limit}
+         "currency": a.currency, "balance": a.balance, "available_balance": a.balance,
+         "pending_deposits": pending_by_account.get(a.id, Decimal("0.00")),
+         "status": a.status, "daily_limit": a.daily_limit}
         for a in accounts
     ]}
 
@@ -91,9 +104,14 @@ def list_accounts(user: User = Depends(get_current_user), db: Session = Depends(
 @router.get("/accounts/{account_id}")
 def account_detail(account_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     account = _owned_account(db, user, account_id)
+    pending_total = db.scalar(select(func.coalesce(func.sum(Deposit.amount), 0)).where(
+        Deposit.account_id == account.id, Deposit.status == "pending"
+    )) or Decimal("0.00")
     return {"id": account.id, "account_number": f"••••{account.account_number[-4:]}",
             "account_type": account.account_type, "currency": account.currency,
-            "balance": account.balance, "status": account.status, "daily_limit": account.daily_limit}
+            "balance": account.balance, "available_balance": account.balance,
+            "pending_deposits": pending_total,
+            "status": account.status, "daily_limit": account.daily_limit}
 
 
 @router.get("/accounts/{account_id}/transactions")
@@ -109,47 +127,86 @@ def transaction_history(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _owned_account(db, user, account_id)
-    stmt = select(LedgerEntry, Transfer).join(Transfer, Transfer.id == LedgerEntry.transfer_id).where(
-        LedgerEntry.account_id == account_id, Transfer.status == "completed"
+    account = _owned_account(db, user, account_id)
+    stmt = (
+        select(LedgerEntry, Transfer, Deposit)
+        .outerjoin(Transfer, Transfer.id == LedgerEntry.transfer_id)
+        .outerjoin(Deposit, Deposit.reference == LedgerEntry.memo)
+        .where(
+            LedgerEntry.account_id == account_id,
+            or_(Transfer.status == "completed", LedgerEntry.entry_type == "deposit"),
+        )
     )
+    effective_time = func.coalesce(Transfer.created_at, LedgerEntry.created_at)
     if start_date:
-        stmt = stmt.where(Transfer.created_at >= start_date)
+        stmt = stmt.where(effective_time >= start_date)
     if end_date:
-        stmt = stmt.where(Transfer.created_at <= end_date)
+        stmt = stmt.where(effective_time <= end_date)
     if minimum_amount is not None:
         stmt = stmt.where(func.abs(LedgerEntry.amount) >= minimum_amount)
     if maximum_amount is not None:
         stmt = stmt.where(func.abs(LedgerEntry.amount) <= maximum_amount)
     if search:
         pattern = f"%{search.strip()}%"
-        stmt = stmt.where(or_(Transfer.description.ilike(pattern), Transfer.reference.ilike(pattern)))
+        stmt = stmt.where(or_(
+            Transfer.description.ilike(pattern),
+            Transfer.reference.ilike(pattern),
+            Deposit.external_bank.ilike(pattern),
+            Deposit.reference.ilike(pattern),
+        ))
     count = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    rows = db.execute(stmt.order_by(Transfer.created_at.desc()).offset((page - 1) * page_size).limit(page_size)).all()
-    return {"items": [
-        {"id": entry.id, "reference": transfer.reference, "amount": entry.amount,
-         "direction": "credit" if entry.amount > 0 else "debit",
-         "description": transfer.description, "created_at": transfer.created_at,
-         "currency": transfer.currency}
-        for entry, transfer in rows
-    ], "page": page, "page_size": page_size, "total": count, "pages": (count + page_size - 1) // page_size}
+    rows = db.execute(stmt.order_by(effective_time.desc()).offset((page - 1) * page_size).limit(page_size)).all()
+    items = []
+    for entry, transfer, deposit in rows:
+        reference = transfer.reference if transfer else (deposit.reference if deposit else entry.memo)
+        if transfer:
+            description = transfer.description
+            created_at = transfer.created_at
+            currency = transfer.currency
+        else:
+            description = f"External deposit from {deposit.external_bank}" if deposit else "Deposit"
+            created_at = entry.created_at
+            currency = deposit.currency if deposit else account.currency
+        items.append({
+            "id": entry.id, "reference": reference, "amount": entry.amount,
+            "direction": "credit" if entry.amount > 0 else "debit",
+            "description": description, "created_at": created_at,
+            "currency": currency,
+        })
+    return {"items": items, "page": page, "page_size": page_size, "total": count,
+            "pages": (count + page_size - 1) // page_size}
 
 
 @router.get("/accounts/{account_id}/statement.csv")
 def account_statement(account_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     account = _owned_account(db, user, account_id)
     rows = db.execute(
-        select(LedgerEntry, Transfer).join(Transfer, Transfer.id == LedgerEntry.transfer_id)
-        .where(LedgerEntry.account_id == account_id, Transfer.status == "completed")
-        .order_by(Transfer.created_at.asc())
+        select(LedgerEntry, Transfer, Deposit)
+        .outerjoin(Transfer, Transfer.id == LedgerEntry.transfer_id)
+        .outerjoin(Deposit, Deposit.reference == LedgerEntry.memo)
+        .where(
+            LedgerEntry.account_id == account_id,
+            or_(Transfer.status == "completed", LedgerEntry.entry_type == "deposit"),
+        )
+        .order_by(func.coalesce(Transfer.created_at, LedgerEntry.created_at).asc())
     ).all()
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["date_utc", "reference", "description", "direction", "amount", "currency", "balance_after"])
-    for entry, transfer in rows:
-        writer.writerow([transfer.created_at.isoformat(), transfer.reference, transfer.description,
+    for entry, transfer, deposit in rows:
+        if transfer:
+            created_at = transfer.created_at
+            reference = transfer.reference
+            description = transfer.description
+            currency = transfer.currency
+        else:
+            created_at = entry.created_at
+            reference = deposit.reference if deposit else entry.memo
+            description = f"External deposit from {deposit.external_bank}" if deposit else "Deposit"
+            currency = deposit.currency if deposit else account.currency
+        writer.writerow([created_at.isoformat(), reference, description,
                          "CREDIT" if entry.amount > 0 else "DEBIT", str(abs(entry.amount)),
-                         transfer.currency, str(entry.balance_after)])
+                         currency, str(entry.balance_after)])
     output.seek(0)
     filename = f"finn-statement-{account.account_number[-4:]}.csv"
     return StreamingResponse(iter([output.getvalue()]), media_type="text/csv",

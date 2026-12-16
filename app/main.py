@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from app.config import get_settings
 from app.database import engine
-from app.routers import auth, banking, admin, verification, billflow, assistant, firebase_proxy
+from app.routers import auth, banking, admin, deposits, verification, billflow, assistant, firebase_proxy
 
 settings = get_settings()
 app = FastAPI(
@@ -28,6 +28,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(banking.router)
 app.include_router(admin.router)
+app.include_router(deposits.router)
 app.include_router(verification.router)
 app.include_router(billflow.router)
 app.include_router(assistant.router)

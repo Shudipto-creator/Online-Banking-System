@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.dependencies import get_admin_user
-from app.models import Account, AuditLog, LedgerEntry, SystemLimit, User
+from app.models import Account, AuditLog, Deposit, LedgerEntry, SystemLimit, User
 from app.services.audit import append_audit, verify_audit_chain
 from app.services.limits import read_limit, read_limits
 
@@ -151,8 +151,14 @@ def reconciliation(admin: User = Depends(get_admin_user), db: Session = Depends(
     for account in accounts:
         ledger_total = db.scalar(select(func.coalesce(func.sum(LedgerEntry.amount), 0))
                                  .where(LedgerEntry.account_id == account.id)) or Decimal("0.00")
+        pending_deposits = db.scalar(
+            select(func.coalesce(func.sum(Deposit.amount), 0)).where(
+                Deposit.account_id == account.id, Deposit.status == "pending"
+            )
+        ) or Decimal("0.00")
         items.append({"account_id": account.id, "masked_account": f"••••{account.account_number[-4:]}",
                       "balance": account.balance, "ledger_total": ledger_total,
+                      "pending_deposits": pending_deposits,
                       "balanced": account.balance == ledger_total})
     return {"balanced": all(x["balanced"] for x in items), "accounts_checked": len(items), "items": items}
 

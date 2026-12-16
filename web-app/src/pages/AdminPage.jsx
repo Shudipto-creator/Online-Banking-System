@@ -195,6 +195,9 @@ export default function AdminPage({ onBack, onNotice }) {
                 {reconciliation ? (reconciliation.balanced ? t('Every account balance matches the ledger total.') : t('A mismatch was detected. Review the account details.')) : t('Checking…')}
               </p>
               <p className="subhead">{reconciliation?.accounts_checked ?? 0} {t('accounts checked')}</p>
+              {(reconciliation?.items || []).filter((item) => Number(item.pending_deposits || 0) > 0).map((item) => (
+                <p key={`pending-${item.account_id}`} className="subhead">{t('Pending deposits')} · {item.masked_account}: {Number(item.pending_deposits).toFixed(2)}</p>
+              ))}
               {(reconciliation?.items || []).filter((item) => !item.balanced).map((item) => (
                 <p key={item.account_id} className="auth-error">{t('Account')} {item.masked_account}: {t('balance')} {item.balance}, {t('ledger')} {item.ledger_total}</p>
               ))}

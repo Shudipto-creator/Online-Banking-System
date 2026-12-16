@@ -8,6 +8,7 @@ import ContactsPage from './pages/ContactsPage.jsx'
 import MePage from './pages/MePage.jsx'
 import ActivityPage from './pages/ActivityPage.jsx'
 import TransferPage from './pages/TransferPage.jsx'
+import DepositsPage from './pages/DepositsPage.jsx'
 import NotificationCenter from './components/NotificationCenter.jsx'
 import ParametersPage from './pages/ParametersPage.jsx'
 import BillsPage from './pages/BillsPage.jsx'
@@ -26,7 +27,7 @@ export default function App() {
   const { isAuthenticated, user, signOut, loading: authLoading } = useAuth()
   const [active, setActive] = useState(() => {
     const saved = sessionStorage.getItem('finn-active-screen')
-    return ['home', 'contacts', 'activity', 'transfer', 'me', 'parameters', 'bills-analysis', 'subscriptions', 'cfo-ai', 'admin'].includes(saved) ? saved : 'home'
+    return ['home', 'contacts', 'activity', 'transfer', 'deposit', 'me', 'parameters', 'bills-analysis', 'subscriptions', 'cfo-ai', 'admin'].includes(saved) ? saved : 'home'
   })
   const [notice, setNotice] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -85,12 +86,13 @@ export default function App() {
     <div className="screen-panel" hidden={active !== 'activity'}><ActivityPage onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'cfo-ai'}><CfoChatPage key={user?.id || user?.email} isActive={active === 'cfo-ai'} /></div>
     <div className="screen-panel" hidden={active !== 'transfer'}><TransferPage onBack={() => navigate('home')} onNotice={notify} /></div>
+    <div className="screen-panel" hidden={active !== 'deposit'}><DepositsPage onBack={() => navigate('home')} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'me'}><MePage onNotice={notify} onNavigate={navigate} user={user} onSignOut={handleSignOut} /></div>
     <div className="screen-panel" hidden={active !== 'admin'}><AdminPage onBack={() => navigate('me')} onNotice={notify} /></div>
     <div className="screen-panel" hidden={active !== 'parameters'}><ParametersPage theme={theme} onThemeChange={changeTheme} onBack={()=>setActive('me')} /></div>
     <div className="screen-panel" hidden={active !== 'bills-analysis'}><BillsPage onBack={() => navigate('me')} backLabel="Me" /></div>
     <div className="screen-panel" hidden={active !== 'subscriptions'}><SubscriptionsPage onBack={() => navigate('me')} backLabel="Me" /></div>
-    <BottomNavigation active={['parameters', 'bills-analysis', 'subscriptions', 'admin'].includes(active) ? 'me' : active} onSelect={navigate} onNotify={openNotifications} />
+    <BottomNavigation active={['parameters', 'bills-analysis', 'subscriptions', 'admin'].includes(active) ? 'me' : active === 'deposit' ? 'home' : active} onSelect={navigate} onNotify={openNotifications} />
     <NotificationCenter open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
     <Toast message={notice} />
   </main>

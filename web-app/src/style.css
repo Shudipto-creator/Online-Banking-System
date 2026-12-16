@@ -468,3 +468,38 @@ html[data-theme='light'] .admin-table td{color:#3e423c}
 html[data-theme='light'] .admin-button{background:#f5f5f2;color:#30332f}
 html[data-theme='light'] .admin-table th{border-bottom-color:#daddd7}
 @media(max-width:780px){.admin-stat-grid,.admin-split{grid-template-columns:1fr}.admin-welcome{align-items:flex-start;flex-wrap:wrap}}
+
+/* Simulated external deposits */
+.pending-deposit-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 16px;padding:11px 14px;border:1px solid #6c5b2c;border-radius:12px;background:#1b170f;color:#f0d58a;font-size:11px}
+.pending-deposit-banner small{color:var(--muted)}
+.deposits-page{padding-bottom:40px}
+.deposit-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.deposit-stat{padding:16px;display:grid;gap:6px}
+.deposit-stat b{font:600 24px Manrope,sans-serif;color:#f5f4f1}
+.deposit-stat small{color:var(--muted);font-size:10px}
+.deposit-stat-pending b{color:#f0c96a}
+.deposit-bank-input{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:#101110;color:#b7b6b2}
+.deposit-bank-input input{border:0;background:transparent;padding:12px 0;color:#f4f3f1;flex:1;min-width:0;outline:none}
+.deposit-history-card{padding:18px;margin-top:14px}
+.deposit-list{display:grid;gap:2px;margin-top:12px}
+.deposit-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
+.deposit-row:last-child{border-bottom:0}
+.deposit-status-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#161715;color:#b7b6b2;flex:0 0 auto}
+.deposit-status-icon.deposit-pending{color:#f0c96a;background:#1b170f}
+.deposit-status-icon.deposit-completed{color:#63cc87;background:#0f1a13}
+.deposit-status-icon.deposit-failed{color:#e26b5a;background:#1d1110}
+.deposit-copy{flex:1;min-width:0;display:grid;gap:2px}
+.deposit-copy b{font-size:12px;color:#f4f3f1}
+.deposit-copy small{color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deposit-copy .deposit-failure{color:#e26b5a;white-space:normal}
+.deposit-right{display:grid;gap:4px;justify-items:end;flex:0 0 auto}
+.deposit-right b{font-size:12px;color:#f4f3f1}
+.deposit-status{font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:#b7b6b2}
+.deposit-status.deposit-pending{color:#f0c96a;border-color:#6c5b2c}
+.deposit-status.deposit-completed{color:#63cc87;border-color:#28583a}
+.deposit-status.deposit-failed{color:#e26b5a;border-color:#6b2d27}
+html[data-theme='light'] .deposit-stat b,html[data-theme='light'] .deposit-copy b,html[data-theme='light'] .deposit-right b{color:#252822}
+html[data-theme='light'] .deposit-bank-input{background:#fff;border-color:#daddd7}
+html[data-theme='light'] .deposit-bank-input input{color:#252822}
+html[data-theme='light'] .pending-deposit-banner{background:#fff8e8;border-color:#d9bd77;color:#7a5a12}
+@media(max-width:680px){.deposit-summary-grid{grid-template-columns:1fr}.deposit-row{align-items:flex-start}}
