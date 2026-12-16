@@ -48,15 +48,59 @@ function apiErrorMessage(data, fallback) {
 /**
  * `fetch` rejects instead of resolving when the backend is unreachable, and the
  * browser's raw "Failed to fetch" tells nobody what to do about it. Surface a
- * message that names the actual cause.
+ * message that names the actual cause: local dev needs uvicorn, hosted users
+ * only need to wait for the free Render instance to wake up.
  */
+function unreachableMessage() {
+  const host = typeof window !== 'undefined' ? window.location.hostname : ''
+  if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') {
+    return 'Cannot reach the FINN server. Make sure the backend is running (python start_all.py), then try again.'
+  }
+  return 'Cannot reach the FINN server. The free hosting may be waking up — wait a few seconds and try again.'
+}
+
+function canRetryRequest(url, options) {
+  const method = String(options.method || 'GET').toUpperCase()
+  if (method === 'GET' || method === 'HEAD') return true
+  if (method === 'POST' && /\/api\/transfers\/[^/]+\/confirm$/.test(url)) return true
+  if (typeof options.body === 'string') {
+    try {
+      const parsed = JSON.parse(options.body)
+      if (parsed && typeof parsed === 'object' && parsed.idempotency_key) return true
+    } catch {
+      // Not JSON; treat as non-retryable.
+    }
+  }
+  return false
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 60000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, {
+      ...options,
+      credentials: options.credentials || 'include',
+      signal: options.signal || controller.signal,
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function safeFetch(url, options = {}) {
   try {
-    return await fetch(url, { ...options, credentials: options.credentials || 'include' })
+    return await fetchWithTimeout(url, options)
   } catch {
-    throw new Error(
-      'Cannot reach the FINN server. Make sure the backend is running (python start_all.py), then try again.',
-    )
+    if (!canRetryRequest(url, options)) throw new Error(unreachableMessage())
+    // One retry covers a sleeping Render instance or a dropped mobile link.
+    // Repeating is only done for reads, idempotency-keyed writes and confirm.
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    try {
+      return await fetchWithTimeout(url, options)
+    } catch {
+      throw new Error(unreachableMessage())
+    }
   }
 }
 

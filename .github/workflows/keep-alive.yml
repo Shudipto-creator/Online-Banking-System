@@ -1,0 +1,15 @@
+name: Keep Render API awake
+
+on:
+  schedule:
+    # Render's free web service sleeps after ~15 minutes of inactivity.
+    # GitHub's runner pings it so the hosted app does not hit a cold instance.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping FINN API health endpoint
+        run: curl -fsS --max-time 60 --retry 2 --retry-delay 5 https://finn-online-banking-api.onrender.com/health
