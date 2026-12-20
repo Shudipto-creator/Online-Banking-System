@@ -129,7 +129,15 @@ async def kyc_webhook(request: Request, db: Session = Depends(get_db)):
         return {"received": True, "ignored": True}
     if inquiry_id.startswith("inq_") and submission.inquiry_id != inquiry_id:
         submission.inquiry_id = inquiry_id
-    inquiry = persona_kyc.retrieve_inquiry(settings, inquiry_id) if inquiry_id.startswith("inq_") else persona_kyc.retrieve_inquiry_by_reference(settings, reference_id)
+    try:
+        inquiry = (
+            persona_kyc.retrieve_inquiry(settings, inquiry_id)
+            if inquiry_id.startswith("inq_")
+            else persona_kyc.retrieve_inquiry_by_reference(settings, reference_id)
+        )
+    except HTTPException:
+        # Unknown/redacted/unretrievable events are not actionable.
+        return {"received": True, "ignored": True}
     if not inquiry:
         return {"received": True, "ignored": True}
     if submission.reference_id and inquiry["reference_id"] and inquiry["reference_id"] != submission.reference_id:
