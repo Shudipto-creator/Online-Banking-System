@@ -51,7 +51,7 @@ class Settings(BaseSettings):
 
     @field_validator("ai_base_url")
     @classmethod
-    def require_local_ai_endpoint(cls, value: str) -> str:
+    def validate_ai_endpoint(cls, value: str) -> str:
         value = value.strip().rstrip("/")
         if not value:
             return ""
@@ -61,8 +61,8 @@ class Settings(BaseSettings):
         if parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("AI_BASE_URL cannot contain credentials, query parameters or fragments")
         local_hosts = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
-        if parsed.hostname not in local_hosts:
-            raise ValueError("AI_BASE_URL must point to a local model server. Remote model providers are not enabled in this course edition.")
+        if parsed.scheme == "http" and parsed.hostname not in local_hosts:
+            raise ValueError("AI_BASE_URL must use HTTPS unless it points to a local model server.")
         return value
 
     @field_validator("currency")

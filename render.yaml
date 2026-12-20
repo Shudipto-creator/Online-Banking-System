@@ -30,3 +30,13 @@ services:
         sync: false
       - key: CURRENCY
         value: CNY
+      - key: AI_BASE_URL
+        value: https://integrate.api.nvidia.com/v1
+      - key: AI_MODEL
+        value: nvidia/nemotron-3.5-lightning-30b-a3b
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_TIMEOUT_SECONDS
+        value: "60"
+      - key: AI_MAX_OUTPUT_TOKENS
+        value: "1200"

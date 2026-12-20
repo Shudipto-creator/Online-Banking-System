@@ -81,11 +81,21 @@ def test_local_ai_endpoint_accepts_lm_studio():
     assert settings.ai_model == "local-model-id"
 
 
-def test_local_ai_endpoint_rejects_remote_provider():
+def test_ai_endpoint_accepts_https_remote_provider():
+    settings = Settings(
+        _env_file=None,
+        ai_base_url="https://integrate.api.nvidia.com/v1",
+        ai_model="nvidia/nemotron-3.5-lightning-30b-a3b",
+    )
+    assert settings.ai_base_url == "https://integrate.api.nvidia.com/v1"
+    assert settings.ai_model == "nvidia/nemotron-3.5-lightning-30b-a3b"
+
+
+def test_ai_endpoint_rejects_plain_http_remote_provider():
     with pytest.raises(ValidationError):
         Settings(
             _env_file=None,
-            ai_base_url="https://api.example.com/v1",
+            ai_base_url="http://api.example.com/v1",
             ai_model="hosted-model",
         )
 

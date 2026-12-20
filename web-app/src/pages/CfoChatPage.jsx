@@ -70,7 +70,7 @@ export default function CfoChatPage({ isActive = true }) {
     loading: true,
     configured: false,
     available: false,
-    message: 'Checking the local model connection…',
+    message: 'Checking the AI model connection…',
     read_only: true,
   })
   const [statusError, setStatusError] = useState('')
@@ -89,9 +89,9 @@ export default function CfoChatPage({ isActive = true }) {
         configured: false,
         available: false,
         read_only: true,
-        message: error.message || 'Could not check the local model.',
+        message: error.message || 'Could not check the AI model.',
       })
-      setStatusError(error.message || 'Could not check the local model.')
+      setStatusError(error.message || 'Could not check the AI model.')
     }
   }, [token])
 
@@ -112,9 +112,9 @@ export default function CfoChatPage({ isActive = true }) {
             configured: false,
             available: false,
             read_only: true,
-            message: error.message || 'Could not check the local model.',
+            message: error.message || 'Could not check the AI model.',
           })
-          setStatusError(error.message || 'Could not check the local model.')
+          setStatusError(error.message || 'Could not check the AI model.')
         }
       })
     return () => { active = false }
@@ -191,7 +191,7 @@ export default function CfoChatPage({ isActive = true }) {
     const text = draft.trim()
     if (!text || sending) return
     if (!assistantStatus.available) {
-      setStatusError(t('The local model is not available. Start and load your model in LM Studio, then refresh the status.'))
+      setStatusError(t('The AI model is not available. Wait a moment, then refresh the status. If it persists, configure AI_BASE_URL, AI_MODEL and AI_API_KEY.'))
       return
     }
 
@@ -218,14 +218,14 @@ export default function CfoChatPage({ isActive = true }) {
       setMessages((current) => [...current, {
         id: createMessageId(),
         role: 'assistant',
-        text: result.message || t('The local model returned an empty answer.'),
+        text: result.message || t('The AI model returned an empty answer.'),
         timestamp: result.created_at || new Date().toISOString(),
       }])
     } catch (error) {
       setMessages((current) => [...current, {
         id: createMessageId(),
         role: 'assistant',
-        text: error.message || t('I could not reach the local FINN model.'),
+        text: error.message || t('I could not reach the FINN AI service.'),
         timestamp: new Date().toISOString(),
       }])
     } finally {
@@ -255,20 +255,20 @@ export default function CfoChatPage({ isActive = true }) {
           <time className="message-time">{t('FINN AI')} · {formatMessageTime(welcomeTime, language)}</time>
           <div className="welcome-bubble">
             <p>{t('I can explain your FINN balances, recent transactions and uploaded statement records. I only read your own account data. I cannot move money, approve payments or cancel subscriptions.')}</p>
-            <p className="chat-read-only-note">{t('Read only assistant · Local model · Synthetic account data')}</p>
+            <p className="chat-read-only-note">{t('Read only assistant · Hosted AI model · Synthetic account data')}</p>
           </div>
         </div>
 
         {assistantStatus.loading && <div className="chat-welcome assistant-message" role="status">
           <span className="message-time">{t('FINN AI')}</span>
-          <div className="welcome-bubble"><p>{t('Checking local model availability…')}</p></div>
+          <div className="welcome-bubble"><p>{t('Checking AI model availability…')}</p></div>
         </div>}
 
         {!assistantStatus.loading && !assistantStatus.available && <div className="chat-welcome assistant-message">
-          <span className="message-time">{t('LOCAL MODEL STATUS')}</span>
+          <span className="message-time">{t('AI MODEL STATUS')}</span>
           <div className="welcome-bubble">
             <p>{unavailableMessage || t('FINN AI is not configured.')}</p>
-            <p>{t('To enable this feature, start LM Studio local server, load a model, then set AI_BASE_URL and AI_MODEL in the root .env file. FINN does not send this information to a cloud model provider.')}</p>
+            <p>{t('To enable this feature, set AI_BASE_URL, AI_MODEL and AI_API_KEY for an OpenAI-compatible provider (for example NVIDIA NIM), then restart the backend.')}</p>
             <button type="button" className="chat-status-refresh" onClick={refreshStatus}>{t('Check again')}</button>
           </div>
         </div>}
