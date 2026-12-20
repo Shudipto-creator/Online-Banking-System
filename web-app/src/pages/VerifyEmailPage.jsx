@@ -53,9 +53,8 @@ export default function VerifyEmailPage({ onDone }) {
       sessionStorage.removeItem('finn_email_for_link')
       setNeedsEmail(false)
       setMessage(
-        t('Email verified for {{email}}. Status: {{status}}. An administrator must approve the account before you can sign in.')
-          .replace('{{email}}', user.email)
-          .replace('{{status}}', user.status),
+        t('Email verified for {{email}}. Sign in to complete identity verification and activate your account.')
+          .replace('{{email}}', user.email),
       )
     } catch (err) {
       setError(err.message || t('Email verification failed.'))

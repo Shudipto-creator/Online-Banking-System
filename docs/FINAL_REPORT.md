@@ -31,11 +31,11 @@ The requirements and acceptance conditions are recorded in docs/REQUIREMENTS.md.
 
 ## 3. System analysis and user roles
 
-The system has two principal user roles. A customer can register, verify their email, sign in, view accounts, view transaction history, download a statement, prepare internal transfers, manage beneficiaries and update profile details. An administrator can review pending registrations, approve or reject customers, freeze and unfreeze accounts, change banking limits, inspect audit events and run account reconciliation.
+The system has two principal user roles. A customer can register, verify their email, complete identity verification, sign in, view accounts, view transaction history, download a statement, prepare internal transfers, manage beneficiaries and update profile details. An administrator can review customers and accounts, freeze and unfreeze accounts, change banking limits, inspect audit events and run account reconciliation.
 
-Registration and verification are separate steps. A newly registered customer remains pending. Firebase email-link sign-in verifies control of the submitted email address. The backend verifies the Firebase ID token and binds the Firebase UID to the matching FINN user. An administrator must then approve the verified application. Only after approval does FINN create an active account for the customer.
+Registration and verification are separate steps. A newly registered customer remains pending. Firebase email-link sign-in verifies control of the submitted email address. The backend verifies the Firebase ID token and binds the Firebase UID to the matching FINN user. The customer then completes identity verification with Persona. When Persona reports an approved inquiry, the backend activates the customer and creates an active account automatically.
 
-This workflow separates proof of email ownership from the bank's internal approval decision. It also means a verified email does not by itself grant account access.
+This workflow separates proof of email ownership from identity verification. A verified email alone does not grant banking access; an approved identity check is required.
 
 ## 4. Architecture and design
 

@@ -13,7 +13,6 @@ const emptyLimits = {
 export default function AdminPage({ onBack, onNotice }) {
   const { token } = useAuth()
   const { t } = useLanguage()
-  const [registrations, setRegistrations] = useState([])
   const [customers, setCustomers] = useState([])
   const [accounts, setAccounts] = useState([])
   const [audit, setAudit] = useState([])
@@ -28,8 +27,7 @@ export default function AdminPage({ onBack, onNotice }) {
     setError('')
     setLoading(true)
     try {
-      const [r, c, a, x, v, ac, l] = await Promise.all([
-        adminRequest('/registrations', token),
+      const [c, a, x, v, ac, l] = await Promise.all([
         adminRequest('/customers', token),
         adminRequest('/audit?limit=30', token),
         adminRequest('/reconciliation', token),
@@ -37,7 +35,6 @@ export default function AdminPage({ onBack, onNotice }) {
         adminRequest('/accounts', token),
         adminRequest('/limits', token),
       ])
-      setRegistrations(r.items || [])
       setCustomers(c.items || [])
       setAudit(a.items || [])
       setReconciliation(x)
@@ -56,25 +53,6 @@ export default function AdminPage({ onBack, onNotice }) {
   }, [token, t])
 
   useEffect(() => { load() }, [load])
-
-  async function decide(id, decision) {
-    setBusy(true)
-    setError('')
-    try {
-      const result = await adminRequest(`/registrations/${encodeURIComponent(id)}/${decision}`, token, { method: 'POST' })
-      if (decision === 'approve') {
-        const masked = result.masked_account_number || ''
-        onNotice(t('Registration approved. New account {{account}} created.').replace('{{account}}', masked))
-      } else {
-        onNotice(t('Registration rejected.'))
-      }
-      await load()
-    } catch (err) {
-      setError(err.message || t('Could not update the registration.'))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function toggleFreeze(account) {
     setBusy(true)
@@ -111,7 +89,7 @@ export default function AdminPage({ onBack, onNotice }) {
       <header className="welcome admin-welcome">
         <button className="parameters-back" type="button" onClick={onBack}><ArrowLeft size={15}/><span>{t('Back')}</span></button>
         <div><h1>{t('Administration')}<span className="orange">.</span></h1>
-          <p className="subhead">{t('Review registrations, accounts, limits, audit events and reconciliation.')}</p></div>
+          <p className="subhead">{t('Review customers, accounts, limits, audit events and reconciliation.')}</p></div>
         <button className="parameters-back" type="button" onClick={load} disabled={busy || loading}><RefreshCw size={15}/><span>{t('Refresh')}</span></button>
       </header>
 
@@ -121,33 +99,10 @@ export default function AdminPage({ onBack, onNotice }) {
       ) : (
         <>
           <div className="admin-stat-grid">
-            <section className="contacts-card admin-stat"><p className="eyebrow">{t('PENDING REGISTRATIONS')}</p><b>{registrations.length}</b></section>
+            <section className="contacts-card admin-stat"><p className="eyebrow">{t('CUSTOMERS')}</p><b>{customers.length}</b></section>
             <section className="contacts-card admin-stat"><p className="eyebrow">{t('ACCOUNTS')}</p><b>{accounts.length}</b></section>
             <section className="contacts-card admin-stat"><p className="eyebrow">{t('AUDIT CHAIN')}</p><b>{chain ? (chain.valid ? t('Valid') : t('Broken')) : t('Checking')}</b><small>{chain?.checked ?? 0} {t('entries checked')}</small></section>
           </div>
-
-          <section className="contacts-card admin-section">
-            <div className="section-heading"><div><p className="eyebrow">{t('REGISTRATION QUEUE')}</p><h2>{t('Approve customers')}</h2></div></div>
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead><tr><th>{t('Customer')}</th><th>{t('Email')}</th><th>{t('Verified')}</th><th>{t('Requested')}</th><th>{t('Decision')}</th></tr></thead>
-                <tbody>
-                  {registrations.map((user) => (
-                    <tr key={user.id}>
-                      <td>{user.full_name}</td><td>{user.email}</td>
-                      <td>{user.email_verified ? t('Yes') : t('No')}</td>
-                      <td>{new Date(user.created_at).toLocaleDateString()}</td>
-                      <td><div className="admin-actions">
-                        <button className="admin-button" type="button" disabled={busy || !user.email_verified} onClick={() => decide(user.id, 'approve')}>{t('Approve')}</button>
-                        <button className="admin-button admin-button-danger" type="button" disabled={busy} onClick={() => decide(user.id, 'reject')}>{t('Reject')}</button>
-                      </div></td>
-                    </tr>
-                  ))}
-                  {!registrations.length && <tr><td colSpan="5">{t('No pending registrations.')}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          </section>
 
           <section className="contacts-card admin-section">
             <div className="section-heading"><div><p className="eyebrow">{t('ACCOUNT CONTROLS')}</p><h2>{t('Accounts')}</h2></div></div>

@@ -15,7 +15,7 @@ The course edition includes newly written or materially rewritten code for:
 - Account, beneficiary and transfer API routes.
 - Atomic internal transfers, decimal money handling and idempotency.
 - Firebase email-link identity verification and one-time operation challenges.
-- Administrator approval, account controls, limits, audit review and reconciliation.
+- Persona identity verification with automatic activation, account controls, limits, audit review and reconciliation.
 - React customer and administrator pages integrated with the API.
 - PostgreSQL statement import models and migration, authenticated CSV and TXT analysis routes, duplicate protection, category totals, recurring payment estimates, integration tests and PWA integration.
 - Optional local read only AI assistant, customer scoped context and conversation tables, local model status checks, PWA chat integration and ownership and no side effect tests.

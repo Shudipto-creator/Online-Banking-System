@@ -101,11 +101,10 @@ The catalogue has more than fifty cases. The automated test files are listed in 
 | NOT-02 | Notification | Complete an internal transfer | Recipient receives an incoming notification | Automated API |
 | NOT-03 | Notification | Mark an owned notification as read | Read timestamp is recorded | Automated API |
 | NOT-04 | Notification | Customer requests another user's notification | Not-found response is returned | Manual or add test |
-| ADM-01 | Administration | Customer requests pending registration list | Forbidden response is returned | Automated API |
-| ADM-02 | Administration | Administrator lists registrations | Pending customers are returned | Automated or manual |
-| ADM-03 | Administration | Approve an unverified customer | Approval is rejected | Automated API |
-| ADM-04 | Administration | Approve a verified customer | User is activated and account is created | Automated API |
-| ADM-05 | Administration | Reject a pending customer | Customer becomes rejected and cannot sign in | Automated API |
+| ADM-01 | Administration | Customer requests customer list | Forbidden response is returned | Automated API |
+| ADM-02 | Administration | Administrator lists customers | Customers are returned | Automated or manual |
+| ADM-03 | Administration | Admin approval endpoints are absent | Approve and reject routes return 404 | Automated API |
+| ADM-04 | Administration | Persona approval activates customer | User is activated and account is created | Automated API |
 | ADM-06 | Administration | Freeze an account | Account becomes frozen | Automated API |
 | ADM-07 | Administration | Unfreeze an account | Account becomes active | Automated API |
 | ADM-08 | Administration | Configure valid banking limits | Limits are persisted | Automated API |

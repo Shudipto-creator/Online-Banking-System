@@ -75,16 +75,16 @@ Alice has two synthetic accounts. Bob has one synthetic account. The seed script
 2. Register a new customer using a test email inbox.
 3. Explain why the user is created as pending.
 4. Open the Firebase email link and finish email verification.
-5. Explain that email ownership and administrator approval are separate controls.
+5. Explain that email ownership and identity verification are separate controls.
 
-**Part B: Administrator approval**
-1. Sign in as the configured administrator.
-2. Open the registration queue.
-3. Approve the verified test customer.
-4. Show that FINN creates an active account and records the action in the audit log.
+**Part B: Identity verification**
+1. Sign in as the verified test customer.
+2. Open the identity verification page and start the Persona sandbox check.
+3. Complete the check with sandbox data only.
+4. Show that FINN activates the account automatically and records the decision in the audit log.
 
 **Part C: Customer dashboard**
-1. Sign in as the approved customer.
+1. Sign in as the verified customer.
 2. Show masked account numbers and balances.
 3. Open transaction history.
 4. Download the CSV statement.

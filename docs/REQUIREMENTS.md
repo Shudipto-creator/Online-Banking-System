@@ -23,9 +23,9 @@ FINN does not connect to a bank, payment network, card scheme, clearing service 
 |---|---|---|---|
 | FR-01 | Customer registration | Must | A customer can submit a valid name, email, optional phone and password. The account is created in pending status. |
 | FR-02 | Email ownership verification | Must | Firebase email-link sign-in returns an ID token that the backend verifies. The matching FINN customer becomes email verified. |
-| FR-03 | Administrator approval | Must | An administrator may approve only a pending customer whose email is verified. Approval creates an active account. |
-| FR-04 | Registration rejection | Should | An administrator can reject a pending registration. The rejected customer cannot sign in. |
-| FR-05 | Customer login | Must | A verified, approved customer can sign in with the registered email and password. |
+| FR-03 | Identity verification activation | Must | A pending customer who completes Persona identity verification is activated automatically and an account is created. |
+| FR-04 | Unverified account restriction | Should | A pending customer cannot access banking APIs until identity verification is approved. |
+| FR-05 | Customer login | Must | A verified customer can sign in with the registered email and password and complete identity verification. |
 | FR-06 | Login abuse controls | Must | Repeated failed logins trigger a temporary account lock. Repeated requests from one IP and email identity are throttled. |
 | FR-07 | Session lifecycle | Must | The backend issues an opaque session in an HttpOnly cookie and supports idle expiry, absolute expiry, logout and revocation. |
 | FR-08 | Account overview | Must | A customer can view only their own accounts, with account numbers masked. |

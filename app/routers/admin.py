@@ -1,17 +1,15 @@
 """Administrator workflows for registration decisions, accounts, limits and controls."""
 
 from decimal import Decimal
-from secrets import randbelow
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from app.config import get_settings
 from app.database import get_db
 from app.dependencies import get_admin_user
 from app.models import Account, AuditLog, Deposit, LedgerEntry, SystemLimit, User
 from app.services.audit import append_audit, verify_audit_chain
-from app.services.limits import read_limit, read_limits
+from app.services.limits import read_limits
 
 router = APIRouter(prefix="/api/admin", tags=["administration"])
 
@@ -20,53 +18,6 @@ class LimitsUpdate(BaseModel):
     per_transaction_limit: Decimal = Field(gt=0, max_digits=18, decimal_places=2)
     daily_limit: Decimal = Field(gt=0, max_digits=18, decimal_places=2)
     email_verification_threshold: Decimal = Field(gt=0, max_digits=18, decimal_places=2)
-
-
-@router.get("/registrations")
-def pending_registrations(admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
-    users = db.scalars(select(User).where(User.role == "customer", User.status == "pending")
-                       .order_by(User.created_at.asc())).all()
-    return {"items": [
-        {"id": u.id, "full_name": u.full_name, "email": u.email, "phone": u.phone,
-         "email_verified": u.email_verified, "created_at": u.created_at}
-        for u in users
-    ]}
-
-
-@router.post("/registrations/{user_id}/approve")
-def approve_registration(user_id: str, admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.id == user_id, User.role == "customer").with_for_update())
-    if not user:
-        raise HTTPException(status_code=404, detail="Customer registration was not found")
-    if user.status != "pending":
-        raise HTTPException(status_code=409, detail="Registration is not pending")
-    if not user.email_verified:
-        raise HTTPException(status_code=409, detail="Customer must verify their email before approval")
-    account_number = f"62{randbelow(10**16):016d}"
-    account = Account(owner_id=user.id, account_number=account_number, account_type="savings",
-                      currency=get_settings().currency, balance=Decimal("0.00"),
-                      daily_limit=read_limit(db, "daily_limit"), status="active")
-    db.add(account)
-    user.status = "active"
-    db.flush()
-    append_audit(db, actor_id=admin.id, event_type="registration.approved", entity_type="user",
-                 entity_id=user.id, details={"account_id": account.id})
-    db.commit()
-    return {"user_id": user.id, "status": user.status, "account_id": account.id,
-            "masked_account_number": f"••••{account_number[-4:]}"}
-
-
-@router.post("/registrations/{user_id}/reject")
-def reject_registration(user_id: str, admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.id == user_id, User.role == "customer").with_for_update())
-    if not user:
-        raise HTTPException(status_code=404, detail="Customer registration was not found")
-    if user.status != "pending":
-        raise HTTPException(status_code=409, detail="Registration is not pending")
-    user.status = "rejected"
-    append_audit(db, actor_id=admin.id, event_type="registration.rejected", entity_type="user", entity_id=user.id)
-    db.commit()
-    return {"user_id": user.id, "status": user.status}
 
 
 @router.get("/customers")

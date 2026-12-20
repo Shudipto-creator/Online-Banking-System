@@ -66,9 +66,6 @@ The `weekly`, `monthly` and `annual` report period options filter rows relative 
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | /api/admin/registrations | List pending registrations |
-| POST | /api/admin/registrations/{user_id}/approve | Approve a verified registration and create an account |
-| POST | /api/admin/registrations/{user_id}/reject | Reject a pending registration |
 | GET | /api/admin/customers | List customer status and account counts |
 | GET | /api/admin/accounts | List masked account details |
 | POST | /api/admin/accounts/{account_id}/freeze | Freeze an account |
