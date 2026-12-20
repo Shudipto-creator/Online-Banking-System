@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "FINN — Financial Intelligence Navigation Network",
+  "name": "FINN",
   "short_name": "FINN",
-  "description": "A conversational AI banking assistant that keeps you in control.",
+  "description": "FINN online banking demo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
