@@ -48,8 +48,8 @@ export default function AuthPage() {
           // Firebase may be unconfigured; the verification page can resend later.
         }
         setNotice(linkSent
-          ? t('Registration received. A Firebase sign-in link was sent. Verify your email, then wait for administrator approval.')
-          : t('Registration received. Open email verification to request a link, then wait for administrator approval.'))
+          ? t('Registration received. A Firebase sign-in link was sent. Verify your email, then complete identity verification.')
+          : t('Registration received. Open email verification to request a link, then complete identity verification.'))
       } else {
         await signIn(email, password)
       }

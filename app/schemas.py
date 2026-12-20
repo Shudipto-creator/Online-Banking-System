@@ -197,3 +197,18 @@ class SmartTransferDraftRequest(BaseModel):
         if not value:
             raise ValueError("Message cannot be empty")
         return value
+
+
+class KycStartOut(BaseModel):
+    inquiry_id: str
+    verification_url: str
+    status: str
+    message: str
+
+
+class KycStatusOut(BaseModel):
+    configured: bool
+    status: str
+    activated: bool
+    message: str
+    inquiry_id: str | None = None

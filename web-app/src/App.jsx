@@ -19,6 +19,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage.jsx'
 import VerifyOperationPage from './pages/VerifyOperationPage.jsx'
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import KycPage from './pages/KycPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 import { useLanguage } from './context/LanguageContext.jsx'
 import { refreshDemoBankData } from './services/useDemoBankData.js'
@@ -79,6 +80,7 @@ export default function App() {
   if (pathname === '/reset-password') return <ResetPasswordPage />
   if (authLoading) return <main className="auth-screen"><div className="auth-loading"><span className="brand-mark">F</span><b>FINN</b><p>Checking your secure session…</p></div></main>
   if (!isAuthenticated) return <AuthPage />
+  if (user?.status === 'pending') return <KycPage />
   return <main className={`app-shell ${active === 'cfo-ai' ? 'chat-mode' : ''}`}>
     <AppHeader onHome={() => navigate('home')} onNotify={openNotifications} />
     <div className="screen-panel" hidden={active !== 'home'}><HomePage onNavigate={navigate} onNotice={notify} /></div>

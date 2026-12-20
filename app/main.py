@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from app.config import get_settings
 from app.database import engine
-from app.routers import auth, banking, admin, deposits, verification, billflow, assistant, firebase_proxy, smart_transfer
+from app.routers import auth, banking, admin, deposits, verification, billflow, assistant, firebase_proxy, smart_transfer, kyc
 
 settings = get_settings()
 app = FastAPI(
@@ -33,12 +33,13 @@ app.include_router(verification.router)
 app.include_router(billflow.router)
 app.include_router(assistant.router)
 app.include_router(smart_transfer.router)
+app.include_router(kyc.router)
 app.include_router(firebase_proxy.router)
 
 
 @app.middleware("http")
 async def same_origin_protection(request, call_next):
-    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path != "/api/kyc/webhook":
         origin = request.headers.get("origin")
         if origin and origin not in settings.cors_origin_list:
             from fastapi.responses import JSONResponse

@@ -435,3 +435,6 @@ export async function getDemoBankData(token, count = 10) {
     cards: { items: [] },
   }
 }
+
+export const getKycStatus = (token) => bankingRequest('/api/kyc/status', {}, token)
+export const startKyc = (token) => bankingRequest('/api/kyc/start', { method: 'POST', body: {} }, token)

@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_timeout_seconds: int = 60
     ai_max_output_tokens: int = 700
+    persona_api_key: str = ""
+    persona_template_id: str = ""
+    persona_webhook_secret: str = ""
+    persona_api_version: str = "2025-10-27"
 
     @field_validator("database_url")
     @classmethod

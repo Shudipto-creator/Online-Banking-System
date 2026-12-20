@@ -9,7 +9,7 @@ from sqlalchemy import select, func, text
 from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
-from app.dependencies import get_current_session, get_current_user
+from app.dependencies import get_current_session, get_current_user, get_current_user_allow_pending
 from app.models import ApiSession, LoginAttempt, PasswordRecoveryChallenge, User
 from app.routers.firebase_proxy import _call_firebase
 from app.schemas import (
@@ -206,9 +206,9 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if not user.email_verified:
         raise HTTPException(status_code=403, detail="Verify your email before signing in")
-    if user.status == "pending":
-        raise HTTPException(status_code=403, detail="Your registration is awaiting administrator approval")
-    if user.status != "active":
+    # Pending, verified customers may sign in only to complete Persona KYC.
+    # Banking routes still require an active account via get_current_user.
+    if user.status not in {"pending", "active"}:
         raise HTTPException(status_code=403, detail="This account is not active")
 
     user.failed_login_attempts = 0
@@ -253,7 +253,7 @@ def logout(
 
 
 @router.get("/me", response_model=UserOut)
-def me(user: User = Depends(get_current_user)):
+def me(user: User = Depends(get_current_user_allow_pending)):
     return user
 
 @router.post("/change-password", status_code=204)

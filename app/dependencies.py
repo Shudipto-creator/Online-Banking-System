@@ -44,6 +44,16 @@ def get_current_user(
     return user
 
 
+def get_current_user_allow_pending(
+    current_session: ApiSession = Depends(get_current_session), db: Session = Depends(get_db)
+) -> User:
+    """Current user for onboarding routes only. Banking routes must still use active-only."""
+    user = db.get(User, current_session.user_id)
+    if not user or not user.email_verified or user.status not in {"pending", "active"}:
+        raise HTTPException(status_code=403, detail="This account cannot complete onboarding")
+    return user
+
+
 def get_admin_user(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator access is required")

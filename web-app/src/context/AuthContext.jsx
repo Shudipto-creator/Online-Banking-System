@@ -54,6 +54,16 @@ export function AuthProvider({ children }) {
     return signedInUser
   }
 
+  async function refreshUser() {
+    try {
+      const currentUser = await api.getCurrentUser()
+      setUser(normalizeUser(currentUser))
+      return normalizeUser(currentUser)
+    } catch {
+      return null
+    }
+  }
+
   async function signUp(data) {
     return api.register(data)
   }
@@ -80,6 +90,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     signIn,
     signUp,
+    refreshUser,
     updateProfile,
     signOut,
   }), [user, loading])

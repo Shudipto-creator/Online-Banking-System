@@ -40,3 +40,11 @@ services:
         value: "60"
       - key: AI_MAX_OUTPUT_TOKENS
         value: "1200"
+      - key: PERSONA_API_KEY
+        sync: false
+      - key: PERSONA_TEMPLATE_ID
+        sync: false
+      - key: PERSONA_WEBHOOK_SECRET
+        sync: false
+      - key: PERSONA_API_VERSION
+        value: 2025-10-27
