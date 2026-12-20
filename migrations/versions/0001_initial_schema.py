@@ -15,7 +15,7 @@ def upgrade() -> None:
     bind = op.get_bind()
     # The challenge table is created explicitly at its original shape so later
     # revisions can add columns without mutating this initial migration.
-    tables = [table for table in Base.metadata.sorted_tables if table.name not in {"operation_challenges", "statement_imports", "statement_transactions", "assistant_conversations", "assistant_messages", "password_recovery_challenges", "deposits"}]
+    tables = [table for table in Base.metadata.sorted_tables if table.name not in {"operation_challenges", "statement_imports", "statement_transactions", "assistant_conversations", "assistant_messages", "password_recovery_challenges", "deposits", "smart_transfer_drafts"}]
     Base.metadata.create_all(bind=bind, tables=tables)
     # This field belongs to revision 0003, even though the current ORM model knows about it.
     op.drop_column("transfers", "requires_verification")

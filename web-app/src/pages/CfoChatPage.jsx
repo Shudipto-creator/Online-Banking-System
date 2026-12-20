@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, FileSearch, Plus, Repeat2, Send, Sparkles } from 'lucide-react'
+import { ArrowLeftRight, Bot, Check, FileSearch, Loader2, Plus, Repeat2, Send, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
-import { chatWithCfoAi, getAssistantStatus, getCfoConversation } from '../services/api.js'
+import { cancelSmartTransferDraft, chatWithCfoAi, confirmSmartTransferDraft, draftSmartTransfer, getAssistantStatus, getCfoConversation } from '../services/api.js'
+import { refreshDemoBankData } from '../services/useDemoBankData.js'
 
 const suggestions = [
   { label: 'Review my balances', prompt: 'Summarize my current account balances. Keep different currencies separate.', icon: Bot },
   { label: 'Review my spending', prompt: 'Summarize my recent outgoing transactions and group them by category and currency.', icon: FileSearch },
   { label: 'Find recurring charges', prompt: 'Review the uploaded statement rows and explain which outgoing payments may be recurring. State that these are estimates.', icon: Repeat2 },
+  { label: 'Send money with agent', prompt: 'send ¥50 to Bob', icon: ArrowLeftRight },
 ]
 
 function formatMessageTime(value, language) {
@@ -52,7 +54,7 @@ function messageFromServer(message) {
   }
 }
 
-export default function CfoChatPage({ isActive = true }) {
+export default function CfoChatPage({ isActive = true, onNotice }) {
   const { token, user } = useAuth()
   const { t, language } = useLanguage()
   const userKey = user?.id || user?.user_id || user?.email || 'customer'
@@ -74,6 +76,9 @@ export default function CfoChatPage({ isActive = true }) {
     read_only: true,
   })
   const [statusError, setStatusError] = useState('')
+  const [draftCard, setDraftCard] = useState(null)
+  const [agentBusy, setAgentBusy] = useState(false)
+  const [agentError, setAgentError] = useState('')
   const threadRef = useRef(null)
   const welcomeTime = useMemo(() => new Date(), [])
 
@@ -186,6 +191,62 @@ export default function CfoChatPage({ isActive = true }) {
     setStatusError('')
   }
 
+
+  function looksLikeTransfer(text) {
+    return /(?:transfer|send|pay|转账|转给|打款|付给|支付给|向.{0,20}转)/i.test(text)
+  }
+
+  function appendAssistantText(text) {
+    setMessages((current) => [...current, {
+      id: createMessageId(), role: 'assistant', text, timestamp: new Date().toISOString(),
+    }])
+  }
+
+  async function confirmDraft() {
+    if (!draftCard) return
+    setAgentBusy(true)
+    setAgentError('')
+    try {
+      const result = await confirmSmartTransferDraft(draftCard.draft_id, token)
+      if (result.status === 'verification_required') {
+        const url = new URL('/verify-operation', window.location.origin)
+        url.searchParams.set('type', 'transfer')
+        url.searchParams.set('transfer_id', result.transfer_id)
+        url.searchParams.set('target_id', result.transfer_id)
+        url.searchParams.set('challenge_id', result.challenge_id)
+        url.searchParams.set('challenge_token', result.challenge_token)
+        url.searchParams.set('email', result.email || user?.email || '')
+        url.searchParams.set('return_url', window.location.origin)
+        setDraftCard(null)
+        window.location.assign(url.toString())
+        return
+      }
+      appendAssistantText(result.message || t('Smart Transfer completed.'))
+      setDraftCard(null)
+      refreshDemoBankData()
+      if (onNotice) onNotice(t('Smart Transfer completed.'))
+    } catch (error) {
+      setAgentError(error.message || t('Could not confirm this transfer draft.'))
+    } finally {
+      setAgentBusy(false)
+    }
+  }
+
+  async function cancelDraft() {
+    if (!draftCard) return
+    setAgentBusy(true)
+    setAgentError('')
+    try {
+      const result = await cancelSmartTransferDraft(draftCard.draft_id, token)
+      appendAssistantText(result.message || t('Transfer draft cancelled.'))
+      setDraftCard(null)
+    } catch (error) {
+      setAgentError(error.message || t('Could not cancel this transfer draft.'))
+    } finally {
+      setAgentBusy(false)
+    }
+  }
+
   async function submitMessage(event) {
     event.preventDefault()
     const text = draft.trim()
@@ -207,6 +268,19 @@ export default function CfoChatPage({ isActive = true }) {
     if (input) input.style.height = '38px'
     setSending(true)
     setStatusError('')
+    if (looksLikeTransfer(text) && !draftCard) {
+      try {
+        const result = await draftSmartTransfer(text, token)
+        appendAssistantText(result.message || t('FINN drafted a transfer for your confirmation.'))
+        setDraftCard(result)
+        setAgentError('')
+      } catch (error) {
+        appendAssistantText(error.message || t('FINN could not draft that transfer.'))
+      } finally {
+        setSending(false)
+      }
+      return
+    }
     try {
       const result = await chatWithCfoAi(text, token, {
         ...(conversationId ? { conversation_id: conversationId } : {}),
@@ -288,6 +362,27 @@ export default function CfoChatPage({ isActive = true }) {
               <div className="welcome-bubble"><p>{message.text}</p></div>
             </div>
         )}
+
+        {draftCard && <div className="agent-transfer-card" role="group" aria-label={t('Smart Transfer draft')}>
+          <div className="agent-transfer-head"><ShieldCheck size={16}/><b>{t('SMART TRANSFER DRAFT')}</b><span>{t('NOT SENT')}</span></div>
+          <p className="agent-transfer-message">{draftCard.message}</p>
+          <dl className="agent-transfer-details">
+            <div><dt>{t('From')}</dt><dd>{draftCard.source?.account_type} · {draftCard.source?.masked_account}</dd></div>
+            <div><dt>{t('To')}</dt><dd>{draftCard.destination?.recipient} · {draftCard.destination?.masked_account}</dd></div>
+            <div><dt>{t('Amount')}</dt><dd>{draftCard.amount} {draftCard.currency}</dd></div>
+            {draftCard.requires_verification && <div><dt>{t('Verification')}</dt><dd>{t('Email link required on confirmation')}</dd></div>}
+          </dl>
+          {agentError && <p className="agent-transfer-error" role="alert">{agentError}</p>}
+          <div className="agent-transfer-actions">
+            <button type="button" className="agent-transfer-confirm" onClick={confirmDraft} disabled={agentBusy}>
+              {agentBusy ? <Loader2 className="spin" size={15}/> : <Check size={15}/>}<span>{t('Confirm transfer')}</span>
+            </button>
+            <button type="button" className="agent-transfer-cancel" onClick={cancelDraft} disabled={agentBusy}>
+              <X size={15}/><span>{t('Cancel')}</span>
+            </button>
+          </div>
+          <small>{t('FINN AI only drafted this transfer. Nothing moves until you confirm here.')}</small>
+        </div>}
 
         {sending && <div className="chat-welcome assistant-message" role="status">
           <span className="message-time">{t('FINN AI')} · {t('THINKING')}</span>

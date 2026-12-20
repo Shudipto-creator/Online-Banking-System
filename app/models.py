@@ -289,3 +289,39 @@ class AssistantMessage(Base):
     role: Mapped[str] = mapped_column(String(16), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class SmartTransferDraft(Base):
+    """A user-bound transfer proposal drafted by the FINN agent.
+
+    The LLM never moves money. It only produces a draft that the customer must
+    explicitly confirm. The confirm endpoint re-runs the ordinary transfer
+    prepare/confirm path, so all banking controls still apply.
+    """
+
+    __tablename__ = "smart_transfer_drafts"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_smart_transfer_draft_positive_amount"),
+        CheckConstraint(
+            "status IN ('pending', 'verification_pending', 'completed', 'cancelled', 'expired')",
+            name="ck_smart_transfer_draft_status",
+        ),
+        Index("ix_smart_transfer_draft_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    source_account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False)
+    destination_account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    description: Mapped[str] = mapped_column(String(140), default="", nullable=False)
+    request_text: Mapped[str | None] = mapped_column(Text)
+    idempotency_key: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    transfer_id: Mapped[str | None] = mapped_column(String(36))
+    reference: Mapped[str | None] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
+    requires_verification: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

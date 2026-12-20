@@ -547,3 +547,29 @@ html[data-theme='light'] .qr-pay-card{border-color:#dddfda;background:#fff}
 .recipient-id-row .recipient-id-input{flex:1;min-width:0}
 .recipient-id-row .qr-inline-button{height:auto;min-height:46px}
 html[data-theme='light'] .recipient-id-row .qr-inline-button{background:#edeeea;border-color:#dddfda;color:#30332f}
+
+/* Smart Transfer agent draft card */
+.agent-transfer-card{display:grid;gap:10px;margin:12px 0;padding:15px;border:1px solid #3b4a3e;border-radius:12px;background:#121a14;color:#e8eee8}
+.agent-transfer-head{display:flex;align-items:center;gap:8px;color:#8ed4a0;font-size:10px;letter-spacing:.6px}
+.agent-transfer-head b{font:700 11px Manrope,sans-serif}
+.agent-transfer-head span{margin-left:auto;padding:3px 7px;border:1px solid #6c5b2c;border-radius:999px;color:#f0c96a;font-size:9px}
+.agent-transfer-message{margin:0;color:#d9e4da;font-size:12px;line-height:1.6}
+.agent-transfer-details{display:grid;gap:6px;margin:0}
+.agent-transfer-details>div{display:flex;justify-content:space-between;gap:12px;padding:7px 9px;border:1px solid #2b352d;border-radius:8px;background:#0f150f}
+.agent-transfer-details dt{color:#91a493;font-size:10px}
+.agent-transfer-details dd{margin:0;color:#eef3ee;font:600 11px 'DM Sans',sans-serif;text-align:right}
+.agent-transfer-error{margin:0;color:#f0a99f;font-size:11px}
+.agent-transfer-actions{display:flex;gap:9px}
+.agent-transfer-actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;border-radius:8px;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.agent-transfer-actions button:disabled{opacity:.55;cursor:wait}
+.agent-transfer-confirm{flex:1;border:0;background:#cf6845;color:#fff}
+.agent-transfer-cancel{border:1px solid #3b463c;background:#101410;color:#cfd6cf}
+.agent-transfer-card small{color:#91a493;font-size:10px;line-height:1.5}
+html[data-theme='light'] .agent-transfer-card{border-color:#cfe0d2;background:#f1f7f2;color:#30332f}
+html[data-theme='light'] .agent-transfer-head,html[data-theme='light'] .agent-transfer-card small{color:#3e704a}
+html[data-theme='light'] .agent-transfer-head span{color:#7a5a12;border-color:#d9bd77}
+html[data-theme='light'] .agent-transfer-message{color:#30332f}
+html[data-theme='light'] .agent-transfer-details>div{border-color:#dce6dd;background:#fff}
+html[data-theme='light'] .agent-transfer-details dt{color:#687387}
+html[data-theme='light'] .agent-transfer-details dd{color:#252822}
+html[data-theme='light'] .agent-transfer-cancel{border-color:#d5d8d2;background:#fff;color:#30332f}

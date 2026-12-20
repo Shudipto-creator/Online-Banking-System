@@ -150,6 +150,14 @@ export const chatWithCfoAi = (message, token, options = {}) =>
     },
   }, token)
 
+// Smart Transfer agent: the model only drafts; the customer confirms here.
+export const draftSmartTransfer = (message, token) =>
+  bankingRequest('/api/assistant/transfer/draft', { method: 'POST', body: { message } }, token)
+export const confirmSmartTransferDraft = (draftId, token) =>
+  bankingRequest(`/api/assistant/transfer/drafts/${encodeURIComponent(draftId)}/confirm`, { method: 'POST', body: {} }, token)
+export const cancelSmartTransferDraft = (draftId, token) =>
+  bankingRequest(`/api/assistant/transfer/drafts/${encodeURIComponent(draftId)}/cancel`, { method: 'POST', body: {} }, token)
+
 export async function getCfoConversation(token, conversationId) {
   if (!conversationId) return null
   return bankingRequest(
