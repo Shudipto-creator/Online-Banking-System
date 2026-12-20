@@ -57,6 +57,8 @@ def _request(settings: Settings, path: str, payload: dict | None = None, method:
             body = response.read(1024 * 1024)
     except HTTPError as exc:
         detail = exc.read(500).decode("utf-8", "replace")
+        if "inquiries.create.api is not enabled" in detail:
+            raise HTTPException(status_code=403, detail=detail) from exc
         raise HTTPException(status_code=502, detail=f"Persona returned HTTP {exc.code}: {detail}") from exc
     except (TimeoutError, URLError, OSError) as exc:
         raise HTTPException(status_code=503, detail="Persona is not reachable. Try again shortly.") from exc
@@ -94,24 +96,48 @@ def create_inquiry(db: Session, user: User, settings: Settings, submission: KycS
             }
         }
     }
-    result = _request(settings, "/inquiries", payload)
-    data = result.get("data") if isinstance(result.get("data"), dict) else {}
-    inquiry_id = str(data.get("id") or "")
-    if not inquiry_id.startswith("inq_"):
-        raise HTTPException(status_code=502, detail="Persona did not return a valid inquiry ID")
-    submission.inquiry_id = inquiry_id
     submission.reference_id = user.id
     submission.status = "pending"
     submission.decision = None
     submission.completed_at = None
-    db.commit()
-    hosted_url = f"https://inquiry.withpersona.com/verify?inquiry-id={quote(inquiry_id)}"
-    return {
-        "inquiry_id": inquiry_id,
-        "verification_url": hosted_url,
-        "status": "pending",
-        "message": "Open the verification link and complete the Persona identity check.",
-    }
+
+    # Preferred: pre-create an inquiry via API. Some sandbox keys do not have
+    # inquiries.create.api enabled; fall back to a generic hosted-flow link.
+    try:
+        result = _request(settings, "/inquiries", payload)
+        data = result.get("data") if isinstance(result.get("data"), dict) else {}
+        inquiry_id = str(data.get("id") or "")
+        if inquiry_id.startswith("inq_"):
+            submission.inquiry_id = inquiry_id
+            db.commit()
+            hosted_url = f"https://inquiry.withpersona.com/verify?inquiry-id={quote(inquiry_id)}"
+            return {
+                "inquiry_id": inquiry_id,
+                "verification_url": hosted_url,
+                "status": "pending",
+                "message": "Open the verification link and complete the Persona identity check.",
+            }
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        submission.inquiry_id = None
+        db.commit()
+        first, last = _split_name(user.full_name)
+        params = [
+            f"inquiry-template-id={quote(template_id)}",
+            f"reference-id={quote(user.id)}",
+            f"fields[name-first]={quote(first)}",
+            f"fields[name-last]={quote(last)}",
+            f"fields[email-address]={quote(user.email)}",
+        ]
+        hosted_url = "https://inquiry.withpersona.com/verify?" + "&".join(params)
+        return {
+            "inquiry_id": "",
+            "verification_url": hosted_url,
+            "status": "pending",
+            "message": "Open the verification link and complete the Persona identity check. FINN will match the result using your reference ID.",
+        }
+    raise HTTPException(status_code=502, detail="Persona did not return a valid inquiry ID")
 
 
 def retrieve_inquiry(settings: Settings, inquiry_id: str) -> dict:
@@ -121,6 +147,25 @@ def retrieve_inquiry(settings: Settings, inquiry_id: str) -> dict:
     status = str(attributes.get("status") or "pending").lower()
     reference_id = str(attributes.get("reference-id") or "")
     return {"id": str(data.get("id") or inquiry_id), "status": status, "reference_id": reference_id}
+
+
+def retrieve_inquiry_by_reference(settings: Settings, reference_id: str) -> dict | None:
+    result = _request(settings, f"/inquiries?reference-id={quote(reference_id)}")
+    rows = result.get("data")
+    if not isinstance(rows, list) or not rows:
+        return None
+    candidates = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        attributes = row.get("attributes") if isinstance(row.get("attributes"), dict) else {}
+        candidates.append((str(attributes.get("created-at") or ""), row, attributes))
+    _, row, attributes = max(candidates, key=lambda item: item[0])
+    return {
+        "id": str(row.get("id") or ""),
+        "status": str(attributes.get("status") or "pending").lower(),
+        "reference_id": str(attributes.get("reference-id") or reference_id),
+    }
 
 
 def verify_webhook_signature(signature_header: str, raw_body: bytes, secret: str) -> bool:

@@ -34,10 +34,15 @@ def kyc_status(user: User = Depends(get_current_user_allow_pending), db: Session
     if not submission:
         return KycStatusOut(configured=configured, status="not_started", activated=False,
                             message="Identity verification has not been started.")
-    if configured and submission.inquiry_id and submission.status == "pending":
+    if configured and submission.status == "pending":
         try:
-            inquiry = persona_kyc.retrieve_inquiry(settings, submission.inquiry_id)
-            persona_kyc.apply_inquiry_status(db, submission, inquiry, settings)
+            inquiry = None
+            if submission.inquiry_id:
+                inquiry = persona_kyc.retrieve_inquiry(settings, submission.inquiry_id)
+            elif submission.reference_id:
+                inquiry = persona_kyc.retrieve_inquiry_by_reference(settings, submission.reference_id)
+            if inquiry:
+                persona_kyc.apply_inquiry_status(db, submission, inquiry, settings)
         except HTTPException:
             pass
     return KycStatusOut(
@@ -106,15 +111,27 @@ async def kyc_webhook(request: Request, db: Session = Depends(get_db)):
         return {"received": True, "ignored": True}
     event_payload = attributes.get("payload") if isinstance(attributes, dict) else None
     event_data = event_payload.get("data") if isinstance(event_payload, dict) else None
+    event_attrs = event_data.get("attributes") if isinstance(event_data, dict) else None
     inquiry_id = str(event_data.get("id") or "") if isinstance(event_data, dict) else ""
-    if not inquiry_id.startswith("inq_"):
+    reference_id = str(event_attrs.get("reference-id") or "") if isinstance(event_attrs, dict) else ""
+    if not inquiry_id.startswith("inq_") and not reference_id:
         return {"received": True, "ignored": True}
-    submission = db.scalar(select(KycSubmission).where(
-        KycSubmission.inquiry_id == inquiry_id
-    ).with_for_update())
+    submission = None
+    if inquiry_id.startswith("inq_"):
+        submission = db.scalar(select(KycSubmission).where(
+            KycSubmission.inquiry_id == inquiry_id
+        ).with_for_update())
+    if not submission and reference_id:
+        submission = db.scalar(select(KycSubmission).where(
+            KycSubmission.reference_id == reference_id
+        ).order_by(KycSubmission.created_at.desc()).with_for_update())
     if not submission:
         return {"received": True, "ignored": True}
-    inquiry = persona_kyc.retrieve_inquiry(settings, inquiry_id)
+    if inquiry_id.startswith("inq_") and submission.inquiry_id != inquiry_id:
+        submission.inquiry_id = inquiry_id
+    inquiry = persona_kyc.retrieve_inquiry(settings, inquiry_id) if inquiry_id.startswith("inq_") else persona_kyc.retrieve_inquiry_by_reference(settings, reference_id)
+    if not inquiry:
+        return {"received": True, "ignored": True}
     if submission.reference_id and inquiry["reference_id"] and inquiry["reference_id"] != submission.reference_id:
         raise HTTPException(status_code=400, detail="Persona reference ID does not match this submission")
     result = persona_kyc.apply_inquiry_status(db, submission, inquiry, settings)

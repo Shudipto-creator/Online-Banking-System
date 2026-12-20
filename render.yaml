@@ -43,7 +43,7 @@ services:
       - key: PERSONA_API_KEY
         sync: false
       - key: PERSONA_TEMPLATE_ID
-        sync: false
+        value: itmpl_AzrvZVDNNmPieRL5yBDADYniRfaX3U
       - key: PERSONA_WEBHOOK_SECRET
         sync: false
       - key: PERSONA_API_VERSION
