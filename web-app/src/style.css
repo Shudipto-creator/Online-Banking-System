@@ -585,3 +585,19 @@ html[data-theme='light'] .agent-transfer-cancel{border-color:#d5d8d2;background:
 html[data-theme='light'] .kyc-status-card{background:#f5f5f2;border-color:#daddd7;color:#30332f}
 html[data-theme='light'] .kyc-status-card span,html[data-theme='light'] .kyc-status-card small{color:#747a73}
 html[data-theme='light'] .kyc-status-card b{color:#252822}
+
+/* KYC verification reminder popup */
+.kyc-prompt-backdrop{position:fixed;z-index:30;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#000a;backdrop-filter:blur(3px)}
+.kyc-prompt-card{position:relative;width:min(100%,420px);padding:26px 22px 22px;border:1px solid #343630;border-radius:16px;background:#0e0f0e;box-shadow:0 20px 60px #0009;text-align:center}
+.kyc-prompt-close{position:absolute;top:12px;right:12px}
+.kyc-prompt-icon{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto 14px;border:1px solid #dfd0c8;border-radius:50%;background:#eeeae5;color:#b85e3d}
+.kyc-prompt-card .eyebrow{color:#b85e3d}
+.kyc-prompt-card h2{margin:6px 0 10px;font:600 22px Manrope,sans-serif;letter-spacing:-.5px;color:#f0efea}
+.kyc-prompt-copy{margin:0 0 20px;color:#a3a29c;font-size:13px;line-height:1.6}
+.kyc-prompt-actions{display:flex;flex-direction:column;gap:10px}
+.kyc-prompt-later{padding:8px;border:0;background:transparent;color:#92928c;font-size:13px;cursor:pointer}
+.kyc-prompt-later:hover{color:#f0efea}
+html[data-theme='light'] .kyc-prompt-card{background:#f5f5f2;border-color:#daddd7;box-shadow:0 20px 60px #30332f33}
+html[data-theme='light'] .kyc-prompt-card h2{color:#30332f}
+html[data-theme='light'] .kyc-prompt-copy,html[data-theme='light'] .kyc-prompt-later{color:#747a73}
+html[data-theme='light'] .kyc-prompt-later:hover{color:#30332f}
