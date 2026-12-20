@@ -10,6 +10,7 @@ import ActivityPage from './pages/ActivityPage.jsx'
 import TransferPage from './pages/TransferPage.jsx'
 import DepositsPage from './pages/DepositsPage.jsx'
 import NotificationCenter from './components/NotificationCenter.jsx'
+import KycPrompt from './components/KycPrompt.jsx'
 import ParametersPage from './pages/ParametersPage.jsx'
 import BillsPage from './pages/BillsPage.jsx'
 import SubscriptionsPage from './pages/SubscriptionsPage.jsx'
@@ -97,6 +98,7 @@ export default function App() {
     <div className="screen-panel" hidden={active !== 'subscriptions'}><SubscriptionsPage onBack={() => navigate('me')} backLabel="Me" /></div>
     <BottomNavigation active={['parameters', 'bills-analysis', 'subscriptions', 'admin'].includes(active) ? 'me' : active === 'deposit' ? 'home' : active} onSelect={navigate} onNotify={openNotifications} />
     <NotificationCenter open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
+    <KycPrompt onVerify={() => navigate('kyc')} />
     <Toast message={notice} />
   </main>
 }
