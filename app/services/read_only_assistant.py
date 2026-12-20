@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from typing import Any
 
@@ -92,6 +93,12 @@ def local_model_status(settings: Settings | None = None) -> dict[str, Any]:
         return {
             **base,
             "message": "FINN AI is not configured. Set AI_BASE_URL and AI_MODEL (and AI_API_KEY for hosted providers).",
+        }
+    hostname = urlsplit(config.ai_base_url).hostname or ""
+    if hostname not in {"localhost", "127.0.0.1", "::1", "host.docker.internal"} and not config.ai_api_key.strip():
+        return {
+            **base,
+            "message": "AI_API_KEY is missing for the hosted AI provider. Add it to the backend environment and restart.",
         }
     last_error: AssistantProviderError | None = None
     result: dict[str, Any] | None = None
