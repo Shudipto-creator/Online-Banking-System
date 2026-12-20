@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { getKycStatus, startKyc } from '../services/api.js'
 
-export default function KycPage() {
+export default function KycPage({ onBack }) {
   const { t, language } = useLanguage()
   const { user, signOut, refreshUser } = useAuth()
   const [status, setStatus] = useState(null)
@@ -93,6 +93,7 @@ export default function KycPage() {
         <CheckCircle2 size={18}/><span><b>{t('Identity verified')}</b><small>{t('Refreshing FINN…')}</small></span>
       </div>}
 
+      {onBack && <button className="auth-back" type="button" onClick={onBack}><ArrowLeft size={16}/><span>{t('Back')}</span></button>}
       <button className="auth-back" type="button" onClick={signOut}><ArrowLeft size={16}/><span>{t('Sign out')}</span></button>
     </section>
     <p className="auth-footer">{t('FINN · FINANCIAL CLARITY, WITH YOU IN CONTROL')}</p>

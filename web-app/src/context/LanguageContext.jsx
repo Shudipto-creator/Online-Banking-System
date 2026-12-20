@@ -200,6 +200,7 @@ const chinese = {
   Healthcare: '医疗保健',
   Housing: '住房',
   'Display currency': '显示货币',
+  'Verify KYC': '验证身份',
   Parameters: '设置',
   'Chinese Yuan (CNY) is selected.': '当前显示货币为人民币 (CNY)。',
   'is ready to connect.': '功能即将开放。',

@@ -13,6 +13,7 @@ const menuSections = [
     { id: 'currency', label: 'Display currency', icon: Wallet, value: 'CNY' },
   ],
   [
+    { id: 'kyc', label: 'Verify KYC', icon: ShieldCheck },
     { id: 'password', label: 'Change password', icon: KeyRound },
     { id: 'parameters', label: 'Parameters', icon: SlidersHorizontal },
   ],
@@ -128,7 +129,7 @@ export default function MePage({ onNotice, onNavigate, user, onSignOut }) {
       setPasswordError('')
       return
     }
-    if (['parameters', 'bills-analysis', 'subscriptions'].includes(id)) onNavigate(id)
+    if (['parameters', 'bills-analysis', 'subscriptions', 'kyc'].includes(id)) onNavigate(id)
     else onNotice(t(id === 'currency' ? 'Chinese Yuan (CNY) is selected.' : `${label} is ready to connect.`))
   }
 

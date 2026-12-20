@@ -28,7 +28,7 @@ export default function App() {
   const { isAuthenticated, user, signOut, loading: authLoading } = useAuth()
   const [active, setActive] = useState(() => {
     const saved = sessionStorage.getItem('finn-active-screen')
-    return ['home', 'contacts', 'activity', 'transfer', 'deposit', 'me', 'parameters', 'bills-analysis', 'subscriptions', 'cfo-ai', 'admin'].includes(saved) ? saved : 'home'
+    return ['home', 'contacts', 'activity', 'transfer', 'deposit', 'me', 'parameters', 'bills-analysis', 'subscriptions', 'cfo-ai', 'admin', 'kyc'].includes(saved) ? saved : 'home'
   })
   const [notice, setNotice] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -81,6 +81,7 @@ export default function App() {
   if (authLoading) return <main className="auth-screen"><div className="auth-loading"><span className="brand-mark">F</span><b>FINN</b><p>Checking your secure session…</p></div></main>
   if (!isAuthenticated) return <AuthPage />
   if (user?.status === 'pending') return <KycPage />
+  if (active === 'kyc') return <KycPage onBack={() => navigate('me')} />
   return <main className={`app-shell ${active === 'cfo-ai' ? 'chat-mode' : ''}`}>
     <AppHeader onHome={() => navigate('home')} onNotify={openNotifications} />
     <div className="screen-panel" hidden={active !== 'home'}><HomePage onNavigate={navigate} onNotice={notify} /></div>
