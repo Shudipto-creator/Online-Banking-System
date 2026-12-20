@@ -12,4 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping FINN API health endpoint
-        run: curl -fsS --max-time 60 --retry 2 --retry-delay 5 https://finn-online-banking-api.onrender.com/health
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 45 https://finn-online-banking-api.onrender.com/health; then
+              echo "API healthy on attempt $attempt"
+              exit 0
+            fi
+            echo "Health ping failed on attempt $attempt; retrying in 15s"
+            sleep 15
+          done
+          echo "FINN API did not become healthy after 6 attempts"
+          exit 1
