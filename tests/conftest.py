@@ -26,7 +26,7 @@ def client(postgres_schema):
     with engine.begin() as connection:
         connection.execute(text(
             "TRUNCATE TABLE assistant_messages, assistant_conversations, statement_transactions, statement_imports, login_attempts, operation_challenges, notifications, "
-            "ledger_entries, transfers, beneficiaries, api_sessions, accounts, "
+            "kyc_submissions, ledger_entries, transfers, beneficiaries, api_sessions, accounts, "
             "system_limits, audit_log, users RESTART IDENTITY CASCADE"
         ))
     with SessionLocal() as db:
