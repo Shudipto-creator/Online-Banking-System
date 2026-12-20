@@ -27,13 +27,10 @@ def _latest(db: Session, user: User) -> KycSubmission | None:
 def kyc_status(user: User = Depends(get_current_user_allow_pending), db: Session = Depends(get_db)):
     settings = get_settings()
     configured = bool(settings.persona_api_key.strip() and settings.persona_template_id.strip())
-    if user.status == "active":
-        return KycStatusOut(configured=configured, status="approved", activated=True,
-                            message="Identity verification is complete.")
     submission = _latest(db, user)
     if not submission:
-        return KycStatusOut(configured=configured, status="not_started", activated=False,
-                            message="Identity verification has not been started.")
+        return KycStatusOut(configured=configured, status="not_started", activated=user.status == "active",
+                            verified=False, message="Identity verification has not been started.")
     if configured and submission.status == "pending":
         try:
             inquiry = None
@@ -47,6 +44,7 @@ def kyc_status(user: User = Depends(get_current_user_allow_pending), db: Session
             pass
     return KycStatusOut(
         configured=configured, status=submission.status, activated=user.status == "active",
+        verified=submission.status == "approved",
         message={
             "pending": "Identity verification is in progress.",
             "approved": "Identity verification was approved.",
@@ -62,16 +60,17 @@ def kyc_status(user: User = Depends(get_current_user_allow_pending), db: Session
 @router.post("/start", response_model=KycStartOut)
 def kyc_start(user: User = Depends(get_current_user_allow_pending), db: Session = Depends(get_db)):
     settings = get_settings()
-    if user.status == "active":
-        raise HTTPException(status_code=409, detail="Identity verification is already complete")
     if user.role != "customer":
         raise HTTPException(status_code=403, detail="Only customers complete identity verification")
+    existing = _latest(db, user)
+    if existing and existing.status == "approved":
+        raise HTTPException(status_code=409, detail="Identity verification is already complete")
     recent = db.scalar(select(func.count()).select_from(KycSubmission).where(
         KycSubmission.user_id == user.id, KycSubmission.created_at >= utcnow() - timedelta(minutes=1)
     )) or 0
     if recent >= 5:
         raise HTTPException(status_code=429, detail="Too many verification attempts. Wait one minute.")
-    submission = _latest(db, user)
+    submission = existing
     if not submission:
         submission = KycSubmission(id=str(uuid4()), user_id=user.id,
                                    reference_id=user.id, status="pending")
