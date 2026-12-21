@@ -71,6 +71,31 @@ def _request(settings: Settings, path: str, payload: dict | None = None, method:
     return result
 
 
+_ENVIRONMENT_IDS: dict[str, str] = {}
+
+
+def resolve_environment_id(settings: Settings) -> str:
+    """Get Persona's environment ID from an authenticated API response.
+
+    Hosted template links must include this value. Reading it from the API
+    response avoids hardcoding an environment ID in code or config.
+    """
+    key = settings.persona_api_key.strip()
+    cached = _ENVIRONMENT_IDS.get(key)
+    if cached:
+        return cached
+    req = Request("https://api.withpersona.com/api/v1/inquiries", headers=_headers(settings), method="GET")
+    try:
+        with urlopen(req, timeout=12) as response:
+            environment_id = str(response.headers.get("persona-environment-id") or "").strip()
+    except (HTTPError, TimeoutError, URLError, OSError) as exc:
+        raise HTTPException(status_code=503, detail="Could not read Persona environment ID.") from exc
+    if not environment_id.startswith("env_"):
+        raise HTTPException(status_code=502, detail="Persona did not return a valid environment ID.")
+    _ENVIRONMENT_IDS[key] = environment_id
+    return environment_id
+
+
 def _split_name(full_name: str) -> tuple[str, str]:
     parts = (full_name or "").strip().split()
     if len(parts) >= 2:
@@ -123,12 +148,14 @@ def create_inquiry(db: Session, user: User, settings: Settings, submission: KycS
         submission.inquiry_id = None
         db.commit()
         first, last = _split_name(user.full_name)
+        environment_id = resolve_environment_id(settings)
         params = [
             f"inquiry-template-id={quote(template_id)}",
+            f"environment-id={quote(environment_id)}",
             f"reference-id={quote(user.id)}",
-            f"fields[name-first]={quote(first)}",
-            f"fields[name-last]={quote(last)}",
-            f"fields[email-address]={quote(user.email)}",
+            f"{quote('fields[name-first]')}={quote(first)}",
+            f"{quote('fields[name-last]')}={quote(last)}",
+            f"{quote('fields[email-address]')}={quote(user.email)}",
         ]
         hosted_url = "https://inquiry.withpersona.com/verify?" + "&".join(params)
         return {
