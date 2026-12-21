@@ -210,6 +210,7 @@ class KycStatusOut(BaseModel):
     configured: bool
     status: str
     activated: bool
+    verified: bool
     message: str
     inquiry_id: str | None = None
     verification_url: str | None = None
