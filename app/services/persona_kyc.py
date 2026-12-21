@@ -103,6 +103,11 @@ def _split_name(full_name: str) -> tuple[str, str]:
     return (parts[0] if parts else "FINN")[:60], "Customer"
 
 
+def _redirect_uri(settings: Settings) -> str:
+    """Return the FINN URL Persona should send the user back to."""
+    return str(getattr(settings, "frontend_url", "") or "").strip().rstrip("/")
+
+
 def build_verification_url(settings: Settings, user: User, submission: KycSubmission) -> str:
     """Rebuild the Persona link for an existing submission.
 
@@ -110,8 +115,13 @@ def build_verification_url(settings: Settings, user: User, submission: KycSubmis
     fallback is rebuilt from the reference ID and user fields, so the link
     survives a page refresh without storing a URL in the database.
     """
+    params: list[str] = []
+    redirect_uri = _redirect_uri(settings)
     if submission.inquiry_id:
-        return f"https://inquiry.withpersona.com/verify?inquiry-id={quote(submission.inquiry_id)}"
+        params.append(f"inquiry-id={quote(submission.inquiry_id)}")
+        if redirect_uri:
+            params.append(f"redirect-uri={quote(redirect_uri)}")
+        return "https://inquiry.withpersona.com/verify?" + "&".join(params)
     template_id = settings.persona_template_id.strip()
     if not template_id.startswith("itmpl_"):
         raise HTTPException(status_code=503, detail="KYC is not configured: PERSONA_TEMPLATE_ID is missing or invalid")
@@ -126,6 +136,8 @@ def build_verification_url(settings: Settings, user: User, submission: KycSubmis
         f"{quote('fields[name-last]')}={quote(last)}",
         f"{quote('fields[email-address]')}={quote(user.email)}",
     ]
+    if redirect_uri:
+        params.append(f"redirect-uri={quote(redirect_uri)}")
     return "https://inquiry.withpersona.com/verify?" + "&".join(params)
 
 
@@ -134,19 +146,19 @@ def create_inquiry(db: Session, user: User, settings: Settings, submission: KycS
     if not template_id.startswith("itmpl_"):
         raise HTTPException(status_code=503, detail="KYC is not configured: PERSONA_TEMPLATE_ID is missing or invalid")
     first, last = _split_name(user.full_name)
-    payload = {
-        "data": {
-            "attributes": {
-                "inquiry-template-id": template_id,
-                "reference-id": user.id,
-                "fields": {
-                    "name-first": first,
-                    "name-last": last,
-                    "email-address": user.email,
-                },
-            }
-        }
+    attributes = {
+        "inquiry-template-id": template_id,
+        "reference-id": user.id,
+        "fields": {
+            "name-first": first,
+            "name-last": last,
+            "email-address": user.email,
+        },
     }
+    redirect_uri = _redirect_uri(settings)
+    if redirect_uri:
+        attributes["redirect-uri"] = redirect_uri
+    payload = {"data": {"attributes": attributes}}
     submission.reference_id = user.id
     submission.status = "pending"
     submission.decision = None
