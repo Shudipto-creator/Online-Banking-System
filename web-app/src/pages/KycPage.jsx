@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { getKycStatus, startKyc } from '../services/api.js'
 
-export default function KycPage({ onBack }) {
+export default function KycPage() {
   const { t, language } = useLanguage()
   const { user, signOut, refreshUser } = useAuth()
   const [status, setStatus] = useState(null)
@@ -16,6 +16,7 @@ export default function KycPage({ onBack }) {
     try {
       const result = await getKycStatus('cookie-session')
       setStatus(result)
+      if (result.verification_url) setVerificationUrl(result.verification_url)
       if (result.activated) await refreshUser()
       return result
     } catch (err) {
@@ -46,6 +47,7 @@ export default function KycPage({ onBack }) {
   }
 
   const displayStatus = status?.status || 'loading'
+  const openUrl = status?.verification_url || verificationUrl
   const stateLabel = {
     loading: t('Checking…'),
     not_started: t('Not started'),
@@ -77,8 +79,8 @@ export default function KycPage({ onBack }) {
       </button>}
 
       {displayStatus === 'pending' && <div className="verify-operation-actions">
-        <a className="auth-submit verify-operation-link" href={verificationUrl || '#'} target="_blank" rel="noreferrer"
-          aria-disabled={!verificationUrl}>
+        <a className="auth-submit verify-operation-link" href={openUrl || '#'} target="_blank" rel="noreferrer"
+          aria-disabled={!openUrl}>
           <ExternalLink size={16}/><span>{t('Open verification')}</span>
         </a>
         <button className="auth-submit" type="button" onClick={loadStatus}><RefreshCw size={16}/><span>{t('Check status')}</span></button>
@@ -93,7 +95,6 @@ export default function KycPage({ onBack }) {
         <CheckCircle2 size={18}/><span><b>{t('Identity verified')}</b><small>{t('Refreshing FINN…')}</small></span>
       </div>}
 
-      {onBack && <button className="auth-back" type="button" onClick={onBack}><ArrowLeft size={16}/><span>{t('Back')}</span></button>}
       <button className="auth-back" type="button" onClick={signOut}><ArrowLeft size={16}/><span>{t('Sign out')}</span></button>
     </section>
     <p className="auth-footer">{t('FINN · FINANCIAL CLARITY, WITH YOU IN CONTROL')}</p>

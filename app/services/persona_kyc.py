@@ -103,6 +103,32 @@ def _split_name(full_name: str) -> tuple[str, str]:
     return (parts[0] if parts else "FINN")[:60], "Customer"
 
 
+def build_verification_url(settings: Settings, user: User, submission: KycSubmission) -> str:
+    """Rebuild the Persona link for an existing submission.
+
+    A pre-created inquiry uses a stable inquiry-id link. The hosted-template
+    fallback is rebuilt from the reference ID and user fields, so the link
+    survives a page refresh without storing a URL in the database.
+    """
+    if submission.inquiry_id:
+        return f"https://inquiry.withpersona.com/verify?inquiry-id={quote(submission.inquiry_id)}"
+    template_id = settings.persona_template_id.strip()
+    if not template_id.startswith("itmpl_"):
+        raise HTTPException(status_code=503, detail="KYC is not configured: PERSONA_TEMPLATE_ID is missing or invalid")
+    reference_id = submission.reference_id or user.id
+    first, last = _split_name(user.full_name)
+    environment_id = resolve_environment_id(settings)
+    params = [
+        f"inquiry-template-id={quote(template_id)}",
+        f"environment-id={quote(environment_id)}",
+        f"reference-id={quote(reference_id)}",
+        f"{quote('fields[name-first]')}={quote(first)}",
+        f"{quote('fields[name-last]')}={quote(last)}",
+        f"{quote('fields[email-address]')}={quote(user.email)}",
+    ]
+    return "https://inquiry.withpersona.com/verify?" + "&".join(params)
+
+
 def create_inquiry(db: Session, user: User, settings: Settings, submission: KycSubmission) -> dict:
     template_id = settings.persona_template_id.strip()
     if not template_id.startswith("itmpl_"):
@@ -135,7 +161,7 @@ def create_inquiry(db: Session, user: User, settings: Settings, submission: KycS
         if inquiry_id.startswith("inq_"):
             submission.inquiry_id = inquiry_id
             db.commit()
-            hosted_url = f"https://inquiry.withpersona.com/verify?inquiry-id={quote(inquiry_id)}"
+            hosted_url = build_verification_url(settings, user, submission)
             return {
                 "inquiry_id": inquiry_id,
                 "verification_url": hosted_url,
@@ -147,17 +173,7 @@ def create_inquiry(db: Session, user: User, settings: Settings, submission: KycS
             raise
         submission.inquiry_id = None
         db.commit()
-        first, last = _split_name(user.full_name)
-        environment_id = resolve_environment_id(settings)
-        params = [
-            f"inquiry-template-id={quote(template_id)}",
-            f"environment-id={quote(environment_id)}",
-            f"reference-id={quote(user.id)}",
-            f"{quote('fields[name-first]')}={quote(first)}",
-            f"{quote('fields[name-last]')}={quote(last)}",
-            f"{quote('fields[email-address]')}={quote(user.email)}",
-        ]
-        hosted_url = "https://inquiry.withpersona.com/verify?" + "&".join(params)
+        hosted_url = build_verification_url(settings, user, submission)
         return {
             "inquiry_id": "",
             "verification_url": hosted_url,
